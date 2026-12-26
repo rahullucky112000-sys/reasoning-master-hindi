@@ -120,6 +120,36 @@ function nextQ(){if(index<questions.length-1){index++;render()}else finish()}
 function finish(timeExpired=false){if($('game').classList.contains('hide'))return;clearInterval(timer);const elapsed=Math.floor((Date.now()-started)/1000),score=questions.reduce((s,q,i)=>s+(answers[i]===q.a?1:0),0),unanswered=answers.filter(v=>v===null).length,wrong=questions.length-score-unanswered;stats.played++;stats.correct+=score;stats.best=Math.max(stats.best,score);localStorage.setItem('rmstats',JSON.stringify(stats));refresh();$('game').classList.add('hide');$('result').classList.remove('hide');$('finalScore').textContent=score+'/'+questions.length+' ('+Math.round(score/questions.length*100)+'%)';$('rightCount').textContent=score+'/'+questions.length;$('wrongCount').textContent=wrong;$('unansweredCount').textContent=unanswered;$('timeTaken').textContent=fmt(elapsed);$('resultEmoji').textContent=score>=8?'🏆':score>=5?'🌟':'💪';$('resultTitle').textContent=score>=8?'कमाल कर दिया!':score>=5?'बहुत अच्छा!':'अच्छी कोशिश!';$('resultText').textContent=(timeExpired?'समय सीमा पूरी हो गई। ':'')+questions.length+' सवालों में '+score+' सही, '+wrong+' गलत और '+unanswered+' बिना जवाब वाले सवाल। नीचे पूरा हल देखें।';$('review').innerHTML='';questions.forEach((q,i)=>{const ok=answers[i]===q.a,card=document.createElement('article');card.className='panel';const h=document.createElement('b');h.textContent=(i+1)+'. '+q.q;const your=document.createElement('p');your.textContent='आपका जवाब: '+(answers[i]===null?'नहीं दिया':q.o[answers[i]])+' '+(ok?'✓':'✗');your.style.color=ok?'#087a55':'#b62d58';const correct=document.createElement('p');correct.textContent='सही जवाब: '+q.o[q.a];correct.style.fontWeight='800';const exp=document.createElement('p');exp.textContent='व्याख्या: '+q.e;exp.style.color='var(--muted)';card.append(h,your,correct,exp);$('review').appendChild(card)})}
 function quit(){clearInterval(timer);showHome()}
 function showHome(){clearInterval(timer);$('game').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');refresh()}
+
+const examGroups=[
+ {id:'bpsc',name:'BPSC',icon:'🏛️',desc:'बिहार लोक सेवा आयोग'},
+ {id:'police',name:'Police',icon:'👮',desc:'पुलिस भर्ती परीक्षाएँ'},
+ {id:'nsp',name:'NSP',icon:'🎓',desc:'NSP परीक्षा समूह'},
+ {id:'navodaya',name:'Navodaya',icon:'🏫',desc:'जवाहर नवोदय विद्यालय'},
+ {id:'ssc',name:'SSC',icon:'📋',desc:'SSC और CGL/CHSL'},
+ {id:'railway',name:'Railway',icon:'🚆',desc:'रेलवे भर्ती'},
+ {id:'banking',name:'Banking',icon:'🏦',desc:'बैंकिंग परीक्षाएँ'},
+ {id:'upsc',name:'UPSC',icon:'🇮🇳',desc:'संघ लोक सेवा आयोग'},
+ {id:'ctet',name:'CTET / TET',icon:'📚',desc:'शिक्षक पात्रता'},
+ {id:'nda',name:'NDA',icon:'🛡️',desc:'राष्ट्रीय रक्षा अकादमी'},
+ {id:'army',name:'Army',icon:'🎖️',desc:'सेना भर्ती'},
+ {id:'other',name:'अन्य परीक्षाएँ',icon:'🏆',desc:'अन्य प्रतियोगी परीक्षाएँ'}
+];
+const avatarOptions=['👦','👧','🧒','👨','👩','🧔','👴','👵','👶','🧑‍🎓','🐦','🦜','🦉','🦅','🐧','🦚','🐯','🐼','🦊','🐰'];
+let activeExam=localStorage.getItem('rm-exam')||'bpsc';
+function renderExamGroups(){
+ const grid=$('examGrid');if(!grid)return;grid.innerHTML='';
+ examGroups.forEach(x=>{const b=document.createElement('button');b.className='exam-card'+(x.id===activeExam?' active':'');b.type='button';b.innerHTML='<span style="font-size:25px">'+x.icon+'</span><b>'+x.name+'</b><small>'+x.desc+'</small>';b.onclick=()=>{activeExam=x.id;localStorage.setItem('rm-exam',activeExam);renderExamGroups();$('selectedExamTitle').textContent=x.icon+' '+x.name;$('examBoardInfo').textContent=x.name+' के लिए अलग Weekly, Monthly और Yearly रैंकिंग समूह।';$('examBoardStatus').textContent='इस परीक्षा का लीडरबोर्ड सर्वर से जोड़ने का अगला चरण बाकी है।'};grid.appendChild(b)});
+ const selected=examGroups.find(x=>x.id===activeExam)||examGroups[0];$('selectedExamTitle').textContent=selected.icon+' '+selected.name;
+}
+function showExamBoard(period){const names={weekly:'साप्ताहिक',monthly:'मासिक',yearly:'वार्षिक'};$('examBoardStatus').textContent=names[period]+' '+(examGroups.find(x=>x.id===activeExam)?.name||'')+' लीडरबोर्ड: सर्वर रैंकिंग जोड़ने का काम बाकी है।'}
+function renderAvatars(){
+ const grid=$('avatarGrid');if(!grid)return;const saved=localStorage.getItem('rm-avatar')||'👦';$('chosenAvatar').textContent=saved;grid.innerHTML='';
+ avatarOptions.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='avatar-choice'+(a===saved?' active':'');b.textContent=a;b.setAttribute('aria-label','प्रोफाइल आइकन '+a);b.onclick=()=>{localStorage.setItem('rm-avatar',a);$('chosenAvatar').textContent=a;document.querySelectorAll('.avatar-choice').forEach(z=>z.classList.toggle('active',z.textContent===a));$('avatarSaved').textContent='आपका आइकन सेव हो गया।';};grid.appendChild(b)});
+}
+
+renderExamGroups();
+renderAvatars();
 refresh();refreshCount();initAuth();
 let selectedRating=0,reviewFormStartedAt=0;
 $('reviewForm').addEventListener('input',()=>{if(!reviewFormStartedAt)reviewFormStartedAt=Date.now()});
