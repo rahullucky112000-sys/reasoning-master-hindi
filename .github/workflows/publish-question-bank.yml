@@ -1,0 +1,56 @@
+name: Publish compressed Hindi question bank
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/generate_questions.py"
+      - "tools/validate_questions.py"
+      - "tools/package_question_bank.py"
+      - "tools/upload_question_bank.py"
+      - ".github/workflows/publish-question-bank.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-hindi-question-bank
+  cancel-in-progress: false
+
+jobs:
+  generate-validate-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run generator and packager tests
+        run: |
+          python -m unittest discover -s tests -p 'test_question_generator.py'
+          python -m unittest discover -s tests -p 'test_package_question_bank.py'
+      - name: Generate 1.2 million questions
+        run: python tools/generate_questions.py --count 100000 --seed 20261226 --output /tmp/questions.jsonl
+      - name: Validate all generated questions
+        run: python tools/validate_questions.py /tmp/questions.jsonl
+      - name: Package 12 categories into compressed shards
+        run: |
+          python tools/package_question_bank.py /tmp/questions.jsonl --output /tmp/question-bank --shard-size 10000
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('/tmp/question-bank/manifest.json').read_text(encoding='utf-8'))
+          assert m['total_questions']==1_200_000
+          assert len(m['categories'])==12 and all(n==100_000 for n in m['categories'].values())
+          assert len(m['shards'])==120
+          print(f"Verified {m['total_questions']:,} questions in {len(m['shards'])} shards; {m['compressed_bytes']/1024/1024:.2f} MiB.")
+          PY
+      - name: Upload and verify public Storage package
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python tools/upload_question_bank.py /tmp/question-bank
