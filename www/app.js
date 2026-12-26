@@ -71,11 +71,11 @@ async function sendEmailOtp(){
  const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
  authMessage(error?error.message:'ईमेल भेज दिया गया है। Inbox खोलकर लॉगिन लिंक दबाएँ।');
 }
-async function sendPhoneOtp(){
+async function verifyPhoneOtp(){\n const phone=$('authPhone').value.trim(),token=$('phoneOtp').value.trim();if(!/^\\d{6}$/.test(token)){authMessage('6 अंकों का OTP लिखें।');return}\n const {data,error}=await authClient.auth.verifyOtp({phone,token,type:'sms'});if(error){authMessage(error.message);return}currentAuthUser=data.user;hideAuth();authMessage('');\n}\nasync function sendPhoneOtp(){
  const phone=$('authPhone').value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){authMessage('मोबाइल नंबर देश कोड के साथ लिखें, जैसे +919876543210');return}
  authMessage('मोबाइल पर OTP भेजा जा रहा है…');
  const {error}=await authClient.auth.signInWithOtp({phone});
- authMessage(error?error.message:'OTP भेज दिया गया है। SMS का कोड पाने के बाद Supabase OTP verification जोड़ें।');
+ if(error){authMessage(error.message);return}$('phoneOtp').classList.remove('hide');$('verifyPhoneOtp').classList.remove('hide');authMessage('OTP भेज दिया गया है। SMS में आया कोड नीचे लिखें।');
 }
 
 async function rpc(name,args={}){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw Error('Database '+r.status);return r.json()}
