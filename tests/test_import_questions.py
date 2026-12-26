@@ -22,7 +22,7 @@ class ConnectionConfigTests(unittest.TestCase):
 
     def test_rejects_line_break_in_key(self):
         with self.assertRaisesRegex(ValueError, "line break"):
-            IMPORTER.validate_connection_config("https://example.supabase.co", "abc\\ndef")
+            IMPORTER.validate_connection_config("https://example.supabase.co", "abc\ndef")
 
     def test_rejects_non_https_url(self):
         with self.assertRaisesRegex(ValueError, "https://"):
