@@ -126,7 +126,7 @@ GENERATORS = {
     "Missing Numbers": generate_missing_numbers,
     "Mathematical Reasoning": generate_math,
     "Direction Test": generate_direction,
-    "Coding-Decoding": generate_coding,
+    "Coding-Decoding": generate_coding,\n    "Analogy": generate_analogy,\n    "Classification": generate_classification,\n    "Verbal Reasoning": generate_verbal,\n    "Logical Reasoning": generate_logical,\n    "Puzzles": generate_puzzles,\n    "Non-Verbal Reasoning": generate_nonverbal,\n    "Blood Relations": generate_blood_relations,
 }
 
 def main():
