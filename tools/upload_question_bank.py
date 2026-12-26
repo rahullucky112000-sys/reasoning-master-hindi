@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Upload a compressed question-bank package to a public Supabase Storage bucket."""
 from __future__ import annotations
-import json, os, sys, urllib.error, urllib.request
+import gzip, json, os, sys, urllib.error, urllib.request
 from pathlib import Path
 BUCKET = "question-bank"
 
@@ -66,6 +66,18 @@ def main():
     if status != 200 or check["total_questions"] != 1_200_000:
         raise RuntimeError("Public manifest verification failed.")
     print(f"Verified public manifest: {check['total_questions']:,} questions; {len(check['shards'])} shards.")
+    sample = check["shards"][0]
+    sample_url = base + f"/storage/v1/object/public/{BUCKET}/" + sample["path"]
+    sample_req = urllib.request.Request(sample_url, method="GET")
+    with urllib.request.urlopen(sample_req, timeout=60) as response:
+        encoding = response.headers.get("Content-Encoding", "")
+        sample_body = response.read()
+    if "gzip" not in encoding.lower():
+        raise RuntimeError("Public shard is missing Content-Encoding: gzip; browser decoding would fail.")
+    sample_rows = json.loads(gzip.decompress(sample_body))
+    if len(sample_rows) != sample["count"]:
+        raise RuntimeError("Public shard content/count verification failed.")
+    print(f"Verified public gzip shard: {sample['path']} ({len(sample_rows):,} rows).")
     print(f"Public bank URL: {public}")
 
 if __name__ == "__main__":
