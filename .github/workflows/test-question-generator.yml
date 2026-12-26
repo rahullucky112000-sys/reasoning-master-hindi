@@ -25,5 +25,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Smoke-test JSONL generation
         run: |
-          python tools/generate_questions.py --count 10000 --seed 20261226 --output /tmp/questions.jsonl
-          python -c "import json; p='/tmp/questions.jsonl'; rows=[json.loads(x) for x in open(p, encoding='utf-8')]; assert len(rows)==120000; assert len({(r['category'],r['question_hi']) for r in rows})==120000; print('validated',len(rows),'generated records')"
+          python tools/generate_questions.py --count 25000 --seed 20261226 --output /tmp/questions.jsonl
+          python -c "import json; p='/tmp/questions.jsonl'; rows=[json.loads(x) for x in open(p, encoding='utf-8')]; assert len(rows)==300000; assert len({(r['category'],r['question_hi']) for r in rows})==300000; print('validated',len(rows),'generated records')"
