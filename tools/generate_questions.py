@@ -88,7 +88,7 @@ def generate_direction(rng, n):
         moves = []
         for _step in range(3):
             direction = rng.choice(dirs)
-            distance = rng.randint(2, 9)
+            distance = rng.randint(2, 100)
             moves.append((direction, distance))
             if direction == "उत्तर": y += distance
             elif direction == "दक्षिण": y -= distance
