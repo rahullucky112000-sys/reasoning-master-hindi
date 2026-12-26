@@ -135,41 +135,22 @@ def generate_analogy(rng, n):
     return out
 
 def generate_classification(rng,n):
-    groups=[
-        (["सेब","आम","केला","गाजर"],"गाजर","सब्ज़ी"),
-        (["कुर्सी","मेज़","सोफ़ा","गुलाब"],"गुलाब","फूल"),
-        (["सोमवार","मंगलवार","शुक्रवार","जनवरी"],"जनवरी","महीना"),
-        (["तांबा","लोहा","सोना","लकड़ी"],"लकड़ी","अधातु"),
-        (["कबूतर","तोता","कौआ","बाघ"],"बाघ","स्तनधारी"),
-        (["वृत्त","त्रिभुज","वर्ग","घन"],"घन","त्रि-आयामी आकृति"),
-        (["मीटर","किलोमीटर","सेंटीमीटर","लीटर"],"लीटर","आयतन की इकाई"),
-        (["गंगा","यमुना","गोदावरी","हिमालय"],"हिमालय","पर्वत"),
-        (["शेर","चीता","तेंदुआ","हिरण"],"हिरण","शाकाहारी"),
-        (["हाइड्रोजन","ऑक्सीजन","नाइट्रोजन","पानी"],"पानी","यौगिक")
-    ]
-    prompts=["निम्नलिखित में से अलग शब्द चुनिए: ","कौन-सा विकल्प बाकी तीन से भिन्न है? ","समूह में असंगत शब्द पहचानिए: ","इन चार में से अलग वस्तु कौन-सी है? ","वर्गीकरण के अनुसार अलग विकल्प चुनें: "]
+    prompts=["निम्नलिखित में से अलग संख्या चुनिए: ","कौन-सी संख्या बाकी तीन से भिन्न है? ","समूह में असंगत संख्या पहचानिए: ","इन चार संख्याओं में अलग संख्या कौन-सी है? ","विभाज्यता के आधार पर अलग विकल्प चुनें: "]
     out=[]
     for _ in range(n):
-        if rng.random()<0.88:
-            divisor=rng.randint(2,12)
-            base=divisor*rng.randint(10,50000)
-            good=[]
-            while len(good)<3:
-                candidate=base+divisor*rng.randint(1,1000)
-                if candidate not in good:
-                    good.append(candidate)
-            bad=base+1
-            while bad%divisor==0:
-                bad+=1
-            vals=good+[bad]
-            opts,idx=shuffled(bad,good,rng)
-            q=rng.choice(prompts)+" , ".join(opts)
-            explanation=f"तीन संख्याएँ {divisor} से पूरी तरह विभाजित होती हैं, जबकि {bad} को {divisor} से विभाजित करने पर शेष बचता है। इसलिए {bad} अलग है।"
-        else:
-            vals,odd,why=rng.choice(groups)
-            opts,idx=shuffled(odd,[v for v in vals if v!=odd],rng)
-            q=rng.choice(prompts)+" , ".join(opts)
-            explanation=f"{odd} {why} है जबकि शेष तीन एक ही समूह के हैं।"
+        divisor=rng.randint(2,12)
+        base=divisor*rng.randint(10,50000)
+        good=[]
+        while len(good)<3:
+            candidate=base+divisor*rng.randint(1,1000)
+            if candidate not in good:
+                good.append(candidate)
+        bad=base+1
+        while bad%divisor==0 or bad in good:
+            bad+=1
+        opts,idx=shuffled(bad,good,rng)
+        q=rng.choice(prompts)+", ".join(opts)
+        explanation=f"तीन संख्याएँ {divisor} से पूरी तरह विभाजित होती हैं, जबकि {bad} को {divisor} से विभाजित करने पर शेष बचता है। इसलिए {bad} अलग है।"
         out.append(item("Classification",q,opts,idx,explanation))
     return out
 
