@@ -27,9 +27,17 @@ jobs:
       - name: Prepare custom Android launcher icon assets
         run: |
           npm install --no-save sharp @capacitor/assets
-          test -s assets/icon.png
-          test -s assets/icon-only.png
-          node -e "require('sharp')({create:{width:2732,height:2732,channels:4,background:'#5b45d6'}}).png().toFile('assets/splash.png').then(()=>console.log('Custom launcher icons verified; splash ready'))"
+          test -s assets/icon-source.jpg
+          node <<'NODE'
+          const sharp = require('sharp');
+          Promise.all([
+            sharp('assets/icon-source.jpg').resize(1024,1024).png().toFile('assets/icon.png'),
+            sharp('assets/icon-source.jpg').resize(820,820).png().toBuffer().then(input =>
+              sharp({create:{width:1024,height:1024,channels:3,background:'#053178'}})
+                .composite([{input,left:102,top:102}]).png().toFile('assets/icon-only.png')),
+            sharp({create:{width:2732,height:2732,channels:4,background:'#5b45d6'}}).png().toFile('assets/splash.png')
+          ]).then(()=>console.log('Custom launcher icons and splash ready'));
+          NODE
       # Do not package the previously published APK inside the new app's web assets.
       - name: Remove previous published APK before packaging
         run: rm -f www/app-release.apk
