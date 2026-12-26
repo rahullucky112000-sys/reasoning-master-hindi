@@ -36,3 +36,17 @@ jobs:
           python -c "import json; p='/tmp/questions.jsonl'; rows=[json.loads(x) for x in open(p, encoding='utf-8')]; assert len(rows)==1200000; assert len({(r['category'],r['question_hi']) for r in rows})==1200000; print('validated',len(rows),'generated records')"
       - name: Semantic quality audit of all generated questions
         run: python tools/validate_questions.py /tmp/questions.jsonl
+      - name: Package and measure compressed 1.2M question bank
+        run: |
+          python tools/package_question_bank.py /tmp/questions.jsonl --output /tmp/question-bank --shard-size 10000
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('/tmp/question-bank/manifest.json').read_text(encoding='utf-8'))
+          assert manifest['total_questions'] == 1_200_000, manifest['total_questions']
+          assert len(manifest['categories']) == 12, manifest['categories']
+          assert all(count == 100_000 for count in manifest['categories'].values()), manifest['categories']
+          print(f"Compressed package size: {manifest['compressed_bytes'] / 1024 / 1024:.2f} MiB")
+          print(f"Shard count: {len(manifest['shards'])}")
+          PY
+          du -sh /tmp/question-bank
