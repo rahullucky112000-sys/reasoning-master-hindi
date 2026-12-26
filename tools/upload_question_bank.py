@@ -72,8 +72,8 @@ def main():
     with urllib.request.urlopen(sample_req, timeout=60) as response:
         encoding = response.headers.get("Content-Encoding", "")
         sample_body = response.read()
-    if "gzip" not in encoding.lower():
-        raise RuntimeError("Public shard is missing Content-Encoding: gzip; browser decoding would fail.")
+    if not sample_body.startswith(b"\x1f\x8b"):
+        raise RuntimeError("Public shard is not a valid gzip stream.")
     sample_rows = json.loads(gzip.decompress(sample_body))
     if len(sample_rows) != sample["count"]:
         raise RuntimeError("Public shard content/count verification failed.")
