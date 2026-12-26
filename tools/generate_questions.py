@@ -127,9 +127,9 @@ def generate_analogy(rng, n):
     for _ in range(n):
         value=rng.randint(2,10000)
         multiplier=rng.randint(2,9)
-        correct=value*multiplier
-        opts,idx=shuffled(correct,[correct+multiplier,correct-multiplier,correct+2*multiplier],rng)
-        out.append(item("Analogy",f"{value} : {value*multiplier} :: {value+1} : ?",opts,idx,f"पहले युग्म में {value} को {multiplier} से गुणा किया गया है। उसी नियम से {value+1} × {multiplier} = {correct+multiplier} होगा।"))
+        answer=(value+1)*multiplier
+        opts,idx=shuffled(answer,[answer+multiplier,answer-multiplier,answer+2*multiplier],rng)
+        out.append(item("Analogy",f"{value} : {value*multiplier} :: {value+1} : ?",opts,idx,f"पहले युग्म में {value} को {multiplier} से गुणा किया गया है। उसी नियम से {value+1} × {multiplier} = {answer} होगा।"))
     return out
 
 def generate_classification(rng,n):
