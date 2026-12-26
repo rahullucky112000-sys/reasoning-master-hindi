@@ -114,10 +114,10 @@ def validate(row, i):
             fail(i, category, "invalid visual-number sequence")
         if ans != f"{symbol} {seq[-1]+seq[1]-seq[0]}": fail(i, category, "incorrect next visual term")
     elif category == "Blood Relations":
-        m = re.search(r", (व्यक्ति\d+) का बेटा/बेटी है। (व्यक्ति\d+), (व्यक्ति\d+) के (पुत्र|पुत्री) हैं और (व्यक्ति\d+) (पिता|माता) हैं", q)
+        m = re.search(r"(व्यक्ति\d+), (व्यक्ति\d+) का बेटा/बेटी है। (व्यक्ति\d+), (व्यक्ति\d+) के (पुत्र|पुत्री) हैं और (व्यक्ति\d+) (पिता|माता) हैं", q)
         if not m: fail(i, category, "question format mismatch")
-        child, parent, grand, parent_gender, grand_name, grand_gender = m.groups()
-        if grand != grand_name or len({child, parent, grand}) != 3:
+        child, parent, repeated_parent, grand, parent_gender, grand_name, grand_gender = m.groups()
+        if parent != repeated_parent or grand != grand_name or len({child, parent, grand}) != 3:
             fail(i, category, "inconsistent relation identities")
         expected = ("दादा" if parent_gender == "पुत्र" else "नाना") if grand_gender == "पिता" else ("दादी" if parent_gender == "पुत्र" else "नानी")
         if ans != expected: fail(i, category, "incorrect grandparent relation")
