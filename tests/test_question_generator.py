@@ -79,5 +79,18 @@ class GeneratorTests(unittest.TestCase):
             b, c, total = map(int, re.search(r"में (\d+) का (\d+) गुना जोड़ने पर (\d+)", row["question_hi"]).groups())
             self.assertEqual(int(row["options"][row["correct_option"]]), total-b*c)
 
+    def test_classification_has_large_unique_pool_and_valid_rule(self):
+        rows = GEN.generate_classification(random.Random(445), 10000)
+        self.assertEqual(len({r["question_hi"] for r in rows}), 10000)
+        for row in rows:
+            nums = [int(x) for x in row["options"]]
+            answer = int(row["options"][row["correct_option"]])
+            explanation = row["explanation_hi"]
+            if "पूरी तरह विभाजित" in explanation:
+                import re
+                divisor = int(re.search(r"(\\d+) से पूरी तरह विभाजित", explanation).group(1))
+                self.assertNotEqual(answer % divisor, 0)
+                self.assertEqual(sum(v % divisor == 0 for v in nums), 3)
+
 if __name__ == "__main__":
     unittest.main()
