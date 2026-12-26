@@ -88,7 +88,7 @@ class GeneratorTests(unittest.TestCase):
             explanation = row["explanation_hi"]
             if "पूरी तरह विभाजित" in explanation:
                 import re
-                divisor = int(re.search(r"(\\d+) से पूरी तरह विभाजित", explanation).group(1))
+                divisor = int(re.search(r"(\d+) से पूरी तरह विभाजित", explanation).group(1))
                 self.assertNotEqual(answer % divisor, 0)
                 self.assertEqual(sum(v % divisor == 0 for v in nums), 3)
 
