@@ -33,8 +33,8 @@ def shuffled(correct, distractors, rng):
 def generate_number_series(rng, n):
     out = []
     for i in range(n):
-        a = rng.randint(2, 30)
-        d = rng.randint(2, 12)
+        a = rng.randint(2, 5000)
+        d = rng.randint(2, 300)
         length = rng.choice([4, 5])
         seq = [a + d*j for j in range(length)]
         correct = a + d*length
@@ -47,7 +47,7 @@ def generate_number_series(rng, n):
 def generate_missing_numbers(rng, n):
     out = []
     for _ in range(n):
-        a, d = rng.randint(3, 25), rng.randint(2, 9)
+        a, d = rng.randint(3, 5000), rng.randint(2, 100)
         pos = rng.randint(1, 4)
         seq = [a+d*j for j in range(5)]
         correct = seq[pos]
