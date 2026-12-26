@@ -176,10 +176,16 @@ def generate_nonverbal(rng,n):
 def generate_blood_relations(rng,n):
     out=[]; names=["अजय","विजय","संजय","रोहित","मोहन","सोहन","अमित","सुमित","राहुल","करण","नीरज","दीपक"]
     for _ in range(n):
-        child,parent,grand=rng.sample(names,3); gender=rng.choice(["पुत्र","पुत्री"]); relation=rng.choice(["पिता","माता"])
-        correct="दादा" if relation=="पिता" else "नाना"; wrong=["चाचा","भाई","मामा"]
+        child,parent,grand=rng.sample(names,3)
+        parent_gender=rng.choice(["पुत्र","पुत्री"])
+        grand_gender=rng.choice(["पिता","माता"])
+        if grand_gender=="पिता":
+            correct="दादा" if parent_gender=="पुत्र" else "नाना"
+        else:
+            correct="दादी" if parent_gender=="पुत्र" else "नानी"
+        wrong=[v for v in ["दादा","दादी","नाना","नानी"] if v!=correct]
         opts,idx=shuffled(correct,wrong,rng)
-        out.append(item("Blood Relations",f"{child}, {parent} का {gender} है। {parent}, {grand} के {relation} हैं। {grand}, {child} के क्या लगते हैं?",opts,idx,f"{parent}, {child} के {relation} हैं और {grand}, {parent} के {relation} हैं। अतः {grand}, {child} के {correct} लगते हैं।"))
+        out.append(item("Blood Relations",f"{child}, {parent} का बेटा/बेटी है। {parent}, {grand} के {parent_gender} हैं और {grand} {grand_gender} हैं। {grand}, {child} के क्या लगते हैं?",opts,idx,f"{parent}, {grand} के {parent_gender} हैं। इसलिए {grand}, {child} के {correct} लगते हैं।"))
     return out
 
 
