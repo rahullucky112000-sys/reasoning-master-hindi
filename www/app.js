@@ -153,7 +153,7 @@ const examGroups=[
 ];
 const avatarOptions=['👦','👧','🧒','👨','👩','🧔','👴','👵','👶','🧑‍🎓','🐦','🦜','🦉','🦅','🐧','🦚','🐯','🐼','🦊','🐰'];
 let activeExam=localStorage.getItem('rm-exam')||'bpsc';
-let lastResultShare='',currentPeriodRank=null,currentBatch='Bronze 0';
+let lastResultShare='',currentPeriodRank=null,currentBatch='Bronze 0',selectedQuestionBoardCount=50,selectedQuestionBoardPeriod='weekly';
 function renderExamGroups(){
  const grid=$('examGrid');if(!grid)return;grid.innerHTML='';
  examGroups.forEach(x=>{const b=document.createElement('button');b.className='exam-card'+(x.id===activeExam?' active':'');b.type='button';b.innerHTML='<span style="font-size:25px">'+x.icon+'</span><b>'+x.name+'</b><small>'+x.desc+'</small>';b.onclick=()=>{activeExam=x.id;localStorage.setItem('rm-exam',activeExam);renderExamGroups();$('selectedExamTitle').textContent=x.icon+' '+x.name;$('examBoardInfo').textContent=x.name+' के लिए अलग Weekly, Monthly और Yearly रैंकिंग समूह।';loadExamBoard('weekly');};grid.appendChild(b)});
@@ -210,6 +210,39 @@ async function loadExamBoard(period){
   target.appendChild(list);loadPlayerProgress().catch(()=>{});
  }catch(e){target.textContent='लीडरबोर्ड लोड नहीं हुआ। '+e.message}
 }
+async function loadQuestionBoard(period=selectedQuestionBoardPeriod){
+ selectedQuestionBoardPeriod=period;
+ const target=$('questionBoardStatus'),names={weekly:'साप्ताहिक',monthly:'मासिक',yearly:'वार्षिक'};
+ if(!target)return;
+ target.textContent=selectedQuestionBoardCount.toLocaleString('en-IN')+' सवालों का '+names[period]+' Leaderboard लोड हो रहा है…';
+ document.querySelectorAll('[data-qcount]').forEach(b=>b.classList.toggle('active',Number(b.dataset.qcount)===selectedQuestionBoardCount));
+ if(!authClient||!currentAuthUser){target.textContent='Leaderboard देखने के लिए Guest या Login करें।';return}
+ try{
+  const {data,error}=await authClient.rpc('get_question_count_leaderboard',{p_question_count:selectedQuestionBoardCount,p_period:period,p_limit:50});
+  if(error)throw error;
+  target.innerHTML='';
+  if(!data?.length){target.textContent=selectedQuestionBoardCount.toLocaleString('en-IN')+' सवालों वाले इस '+names[period]+' राउंड का अभी कोई स्कोर नहीं है।';return}
+  const own=data.find(row=>row.user_id===currentAuthUser.id);
+  const note=document.createElement('p');note.className='muted';note.textContent=own?'आपकी रैंक: #'+own.rank+' · '+Number(own.correct_answers).toLocaleString('en-IN')+' सही जवाब':'आपकी रैंक इस सूची में अभी नहीं है।';target.appendChild(note);
+  const list=document.createElement('div');list.style.cssText='display:grid;gap:7px;margin-top:8px';
+  data.forEach(row=>{
+   const item=document.createElement('div');item.style.cssText='display:flex;align-items:center;gap:9px;padding:9px;background:#f7f5ff;border-radius:11px';
+   const rank=document.createElement('b');rank.textContent='#'+row.rank;
+   const avatar=document.createElement('span');avatar.textContent=row.avatar;avatar.style.fontSize='22px';
+   const name=document.createElement('span');name.textContent=row.nickname;name.style.flex='1';
+   const score=document.createElement('b');score.textContent=Number(row.correct_answers).toLocaleString('en-IN')+' सही';
+   const tests=document.createElement('small');tests.className='muted';tests.textContent=Number(row.test_count)+' राउंड';
+   item.append(rank,avatar,name,score,tests);list.append(item);
+  });
+  target.appendChild(list);
+ }catch(e){target.textContent='Question Leaderboard लोड नहीं हुआ: '+e.message}
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-qcount]');
+ if(!button)return;
+ selectedQuestionBoardCount=Number(button.dataset.qcount);
+ loadQuestionBoard(selectedQuestionBoardPeriod);
+});
 async function shareResult(){
  const msg=(lastResultShare||'Reasoning Master Hindi पर अपना स्कोर बनाएं')+' मेरा बैच: '+currentBatch+(currentPeriodRank?' · इस अवधि की रैंक: #'+currentPeriodRank:'')+'. https://reasoning-master-hindi.vercel.app';
  if(navigator.share){try{await navigator.share({text:msg})}catch(e){if(e.name!=='AbortError')alert('शेयर नहीं हो पाया।')}}
