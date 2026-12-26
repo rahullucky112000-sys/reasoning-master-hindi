@@ -88,8 +88,19 @@ async function initAuth(){
 }
 async function continueGuest(){
  const b=$('guestLogin');b.disabled=true;authMessage('Guest खाता बनाया जा रहा है…');
- try{const {data,error}=await authClient.auth.signInAnonymously();if(error)throw error;currentAuthUser=data.user;updateAuthControls();hideAuth();authMessage('');await ensurePlayerProfile();}
- catch(e){authMessage('Guest लॉगिन नहीं हो पाया। Supabase में Anonymous Sign-ins चालू करें। '+(e.message||''));}
+ try{
+  if(!authClient||!navigator.onLine){
+   let localId=localStorage.getItem('rm-offline-guest-id');
+   if(!localId){localId=(crypto.randomUUID?crypto.randomUUID():'offline-'+Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem('rm-offline-guest-id',localId)}
+   currentAuthUser={id:localId,is_anonymous:true,offline:true};
+   localStorage.setItem('rm-offline-guest-mode','1');
+   updateAuthControls();hideAuth();authMessage('');
+   return;
+  }
+  const {data,error}=await authClient.auth.signInAnonymously();if(error)throw error;
+  currentAuthUser=data.user;localStorage.removeItem('rm-offline-guest-mode');updateAuthControls();hideAuth();authMessage('');
+  await ensurePlayerProfile();
+ }catch(e){authMessage('Guest लॉगिन नहीं हो पाया। '+(e.message||'इंटरनेट चालू करके दोबारा कोशिश करें।'));}
  finally{b.disabled=false}
 }
 async function socialLogin(provider){
