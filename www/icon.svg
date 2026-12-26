@@ -1,1 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5038cf"/><stop offset="1" stop-color="#a45df0"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3a6"/><stop offset="1" stop-color="#ffb83d"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="224" r="142" fill="#fff" opacity=".12"/><path d="M256 91c-56 0-101 43-101 97 0 24 9 46 25 63-10 19-13 43-4 65 12 31 41 50 74 50h12c33 0 62-19 74-50 9-22 6-46-4-65 16-17 25-39 25-63 0-54-45-97-101-97Z" fill="#fff" stroke="#eee8ff" stroke-width="12"/><path d="M256 112v241M155 187c31-8 52 7 55 32 3 20-10 34-28 39m74-146c-29 7-41 25-38 47 3 18 17 29 38 30m101-2c-31-8-52 7-55 32-3 20 10 34 28 39m-74-146c29 7 41 25 38 47-3 18-17 29-38 30" fill="none" stroke="#654ee8" stroke-width="13" stroke-linecap="round"/><path d="m179 385 77-43 77 43-77 44z" fill="url(#gold)" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M222 393v29c22 16 46 16 68 0v-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M256 379v46" stroke="#fff" stroke-width="7"/><path d="m123 129 14 21 25 5-18 18 4 25-25-12-23 12 4-25-18-18 25-5zM386 101l10 16 19 4-14 13 3 19-18-9-17 9 3-19-14-13 19-4z" fill="#ffe88c"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071b68"/><stop offset=".52" stop-color="#087cf0"/><stop offset="1" stop-color="#07134d"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff58a"/><stop offset="1" stop-color="#ff9e00"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5656"/><stop offset="1" stop-color="#bd102b"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M40 160 90 110m332 0 50 50M30 330l55-15m342 15 55-15" stroke="#69d8ff" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+<circle cx="256" cy="217" r="157" fill="#16baff" opacity=".18"/>
+<!-- lightbulb -->
+<path d="M381 70c-38 0-66 29-66 65 0 25 13 43 30 59h72c18-16 30-34 30-59 0-36-28-65-66-65Z" fill="url(#gold)" stroke="#fff3b0" stroke-width="8"/>
+<path d="M354 197h54m-48 18h42m-34 18h26" stroke="#eaf7ff" stroke-width="10" stroke-linecap="round"/>
+<!-- brain -->
+<path d="M119 180c-30-42 13-79 48-65 15-42 69-34 79-1 31-24 74 1 66 36 37 14 34 61 3 73-3 39-48 49-71 25-28 22-72 6-73-26-40 3-60-17-52-42Z" fill="#4bdcff" stroke="#d7fbff" stroke-width="9"/>
+<path d="M239 126v108m-1-77c-28-23-50-3-43 18m43 14c25-24 47-5 39 16m-39-4c-22-13-38 3-31 22" fill="none" stroke="#0874d8" stroke-width="9" stroke-linecap="round"/>
+<!-- cartoon hair -->
+<path d="M135 220c-17-53 23-93 62-83 16-39 77-47 102-9 42-4 70 38 50 76 23 43-5 86-44 86H177c-43 0-65-32-42-70Z" fill="#542316" stroke="#27121a" stroke-width="9"/>
+<!-- face -->
+<ellipse cx="248" cy="242" rx="105" ry="112" fill="#ffbd83" stroke="#ffe0bd" stroke-width="7"/>
+<path d="M148 210c-4-55 31-94 71-83 34-35 93-18 112 19 13 25 8 48 1 62-23-27-47-40-72-40-32 0-58 22-112 42Z" fill="#4a211a"/>
+<ellipse cx="211" cy="237" rx="19" ry="24" fill="#fff"/><ellipse cx="284" cy="237" rx="19" ry="24" fill="#fff"/>
+<circle cx="216" cy="240" r="11" fill="#14234d"/><circle cx="289" cy="240" r="11" fill="#14234d"/>
+<circle cx="220" cy="233" r="4" fill="#fff"/><circle cx="293" cy="233" r="4" fill="#fff"/>
+<path d="M225 293c16 18 39 18 55 0" fill="none" stroke="#9e2630" stroke-width="10" stroke-linecap="round"/>
+<!-- hoodie -->
+<path d="M137 344c24-34 59-49 111-49 53 0 91 17 116 51l39 94H99l38-96Z" fill="url(#red)" stroke="#ff9a8c" stroke-width="8"/>
+<path d="M208 308c9 30 28 45 44 45 18 0 37-15 47-45" fill="none" stroke="#ffd4c4" stroke-width="8"/>
+<!-- book -->
+<path d="m300 347 91-24 29 93-91 24Z" fill="#0647a9" stroke="#c8f3ff" stroke-width="8" stroke-linejoin="round"/>
+<path d="m342 381 26-8m-20 26 37-11" stroke="#ffe77c" stroke-width="8" stroke-linecap="round"/>
+<!-- bottom title plaque -->
+<path d="M48 421Q48 394 76 394h360q28 0 28 27v52H48Z" fill="#062a86" stroke="#ffd84c" stroke-width="10"/>
+<text x="256" y="451" font-family="Arial,sans-serif" font-size="42" font-weight="900" text-anchor="middle" fill="url(#gold)" stroke="#783900" stroke-width="2" paint-order="stroke">RM</text>
+<path d="M165 482h182" stroke="#ffda47" stroke-width="8" stroke-linecap="round"/>
+</svg>
