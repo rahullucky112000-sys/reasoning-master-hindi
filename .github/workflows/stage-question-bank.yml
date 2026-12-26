@@ -78,6 +78,24 @@ jobs:
       - name: Run full semantic validation
         run: python tools/validate_questions.py /tmp/questions.jsonl
 
+      - name: Test compressed bank packager
+        run: python -m unittest discover -s tests -p 'test_package_question_bank.py'
+
+      - name: Package bank into compressed category shards
+        run: |
+          python tools/package_question_bank.py /tmp/questions.jsonl --output /tmp/question-bank --shard-size 10000
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('/tmp/question-bank/manifest.json').read_text(encoding='utf-8'))
+          assert manifest['total_questions'] == 1_200_000, manifest['total_questions']
+          assert len(manifest['categories']) == 12, manifest['categories']
+          assert all(count == 100_000 for count in manifest['categories'].values()), manifest['categories']
+          print(f"Compressed package size: {manifest['compressed_bytes'] / 1024 / 1024:.2f} MiB")
+          print(f"Shard count: {len(manifest['shards'])}")
+          PY
+          du -sh /tmp/question-bank
+
       - name: Upload a 500-row connection and schema sample
         if: inputs.action == 'stage_sample'
         env:
