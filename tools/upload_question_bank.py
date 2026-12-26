@@ -59,7 +59,9 @@ def main():
         request(base + f"/storage/v1/object/{BUCKET}/{rel}", key, "POST", data, headers)
         print(f"Uploaded {i}/{expected}: {rel} ({len(data)} bytes)")
     public = base + f"/storage/v1/object/public/{BUCKET}/manifest.json"
-    status, headers, body = request(public, "", "GET")
+    public_req = urllib.request.Request(public, method="GET")
+    with urllib.request.urlopen(public_req, timeout=60) as response:
+        status, body = response.status, response.read()
     check = json.loads(body)
     if status != 200 or check["total_questions"] != 1_200_000:
         raise RuntimeError("Public manifest verification failed.")
