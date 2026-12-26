@@ -185,7 +185,7 @@ async function ensurePlayerProfile(){
  const avatar=localStorage.getItem('rm-avatar')||'👦';
  const {error}=await authClient.from('player_profiles').upsert({user_id:currentAuthUser.id,nickname:nick,avatar},{onConflict:'user_id'});
  if(error)throw error;
- $('profileNickname').textContent=nick;$('nicknameInput').value=nick;
+ $('profileNickname').textContent=nick;
  loadExamBoard('weekly').catch(()=>{});loadPlayerProgress().catch(()=>{});
 }
 async function loadPlayerProgress(){
