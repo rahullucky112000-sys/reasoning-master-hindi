@@ -32,18 +32,39 @@ jobs:
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
       - run: npx cap sync android
-      - run: cd android && ./gradlew assembleDebug
+      # Keep one signing identity across builds so updates install over the previous APK.
+      - name: Restore Android signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: reasoning-master-hindi-android-signing-v1
+      - name: Configure release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'signingConfig signingConfigs.debug' not in s:
+              pattern = r'(buildTypes\\s*\\{\\s*release\\s*\\{)'
+              s, n = re.subn(pattern, r'\\1\\n            signingConfig signingConfigs.debug', s, count=1)
+              if n != 1:
+                  raise SystemExit('Could not configure release signing in android/app/build.gradle')
+              p.write_text(s)
+          PY
+      - name: Build release APK
+        run: cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: reasoning-master-hindi-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: reasoning-master-hindi-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
       - name: Publish latest APK download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Reasoning Master Hindi - Latest APK
-          body: Automatically updated Android debug APK with the Reasoning Master launcher icon.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Reasoning Master Hindi - Latest Release APK
+          body: Release-variant APK signed with a persistent CI signing key for direct installation. This is not a Google Play upload signing key.
+          files: android/app/build/outputs/apk/release/app-release.apk
           overwrite_files: true
           make_latest: true
