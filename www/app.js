@@ -40,10 +40,49 @@ const demo=[
 ];
 let questions=[],answers=[],index=0,started=0,deadline=0,isTimedTest=false,timer=null,source='database',selectedMode='mix',requestedCount=10,stats=JSON.parse(localStorage.getItem('rmstats')||'{"played":0,"correct":0,"best":0}');
 const $=id=>document.getElementById(id);
+let authClient=null,currentAuthUser=null;
+function authMessage(message){const el=$('authMessage');if(el)el.textContent=message||''}
+function showAuth(){const gate=$('authGate');if(gate)gate.classList.remove('hide')}
+function hideAuth(){const gate=$('authGate');if(gate)gate.classList.add('hide')}
+async function initAuth(){
+ try{
+  if(!window.supabase?.createClient)throw Error('लॉगिन सेवा लोड नहीं हुई। इंटरनेट चालू करके पेज रीफ्रेश करें।');
+  authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data,error}=await authClient.auth.getSession();if(error)throw error;
+  currentAuthUser=data.session?.user||null;
+  if(currentAuthUser){hideAuth();authMessage('');}else showAuth();
+  authClient.auth.onAuthStateChange((_event,session)=>{currentAuthUser=session?.user||null;if(currentAuthUser)hideAuth();else showAuth();});
+ }catch(e){showAuth();authMessage(e.message||'लॉगिन सेवा उपलब्ध नहीं है।')}
+}
+async function continueGuest(){
+ const b=$('guestLogin');b.disabled=true;authMessage('Guest खाता बनाया जा रहा है…');
+ try{const {data,error}=await authClient.auth.signInAnonymously();if(error)throw error;currentAuthUser=data.user;hideAuth();authMessage('');}
+ catch(e){authMessage('Guest लॉगिन नहीं हो पाया। Supabase में Anonymous Sign-ins चालू करें। '+(e.message||''));}
+ finally{b.disabled=false}
+}
+async function socialLogin(provider){
+ authMessage('आपको '+provider+' पर भेजा जा रहा है…');
+ const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});
+ if(error)authMessage(error.message);
+}
+async function sendEmailOtp(){
+ const email=$('authEmail').value.trim();if(!email){authMessage('अपना ईमेल पता लिखें।');return}
+ authMessage('ईमेल पर लॉगिन लिंक भेजा जा रहा है…');
+ const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ authMessage(error?error.message:'ईमेल भेज दिया गया है। Inbox खोलकर लॉगिन लिंक दबाएँ।');
+}
+async function sendPhoneOtp(){
+ const phone=$('authPhone').value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){authMessage('मोबाइल नंबर देश कोड के साथ लिखें, जैसे +919876543210');return}
+ authMessage('मोबाइल पर OTP भेजा जा रहा है…');
+ const {error}=await authClient.auth.signInWithOtp({phone});
+ authMessage(error?error.message:'OTP भेज दिया गया है। SMS का कोड पाने के बाद Supabase OTP verification जोड़ें।');
+}
+
 async function rpc(name,args={}){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw Error('Database '+r.status);return r.json()}
 function refresh(){$('best').textContent=stats.best;$('played').textContent=stats.played;$('totalCorrect').textContent=stats.correct}
 async function refreshCount(){try{const m=await getBankManifest();$('bankStatus').textContent='ऑनलाइन सवाल-बैंक में '+m.total_questions.toLocaleString('en-IN')+' सवाल उपलब्ध हैं। 12 श्रेणियाँ · हर श्रेणी में 1,00,000 सवाल।'}catch{try{const n=Number(await rpc('get_quiz_question_count'));$('bankStatus').textContent='डेटाबेस में '+n.toLocaleString('en-IN')+' प्रकाशित सवाल उपलब्ध हैं।'}catch{$('bankStatus').textContent='सवाल-बैंक से संपर्क नहीं हो पाया। इंटरनेट उपलब्ध होने पर दोबारा कोशिश करें।'}}}
 function start(mode){
+ if(!currentAuthUser){showAuth();return}
  selectedMode=mode;
  $('setupTitle').textContent=labels[mode]+' — राउंड सेट करें';
  $('questionCount').value='10';
@@ -51,6 +90,7 @@ function start(mode){
  $('roundSetup').scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function startSelected(){
+ if(!currentAuthUser){showAuth();return}
  const count=Number($('questionCount').value);
  if(!Number.isSafeInteger(count)||count<1||count>100000){alert('कृपया 1 से 1,00,000 के बीच सवालों की संख्या चुनें।');return}
  requestedCount=count;isTimedTest=$('timedMock').checked;
@@ -76,7 +116,7 @@ function nextQ(){if(index<questions.length-1){index++;render()}else finish()}
 function finish(timeExpired=false){if($('game').classList.contains('hide'))return;clearInterval(timer);const elapsed=Math.floor((Date.now()-started)/1000),score=questions.reduce((s,q,i)=>s+(answers[i]===q.a?1:0),0),unanswered=answers.filter(v=>v===null).length,wrong=questions.length-score-unanswered;stats.played++;stats.correct+=score;stats.best=Math.max(stats.best,score);localStorage.setItem('rmstats',JSON.stringify(stats));refresh();$('game').classList.add('hide');$('result').classList.remove('hide');$('finalScore').textContent=score+'/'+questions.length+' ('+Math.round(score/questions.length*100)+'%)';$('rightCount').textContent=score+'/'+questions.length;$('wrongCount').textContent=wrong;$('unansweredCount').textContent=unanswered;$('timeTaken').textContent=fmt(elapsed);$('resultEmoji').textContent=score>=8?'🏆':score>=5?'🌟':'💪';$('resultTitle').textContent=score>=8?'कमाल कर दिया!':score>=5?'बहुत अच्छा!':'अच्छी कोशिश!';$('resultText').textContent=(timeExpired?'समय सीमा पूरी हो गई। ':'')+questions.length+' सवालों में '+score+' सही, '+wrong+' गलत और '+unanswered+' बिना जवाब वाले सवाल। नीचे पूरा हल देखें।';$('review').innerHTML='';questions.forEach((q,i)=>{const ok=answers[i]===q.a,card=document.createElement('article');card.className='panel';const h=document.createElement('b');h.textContent=(i+1)+'. '+q.q;const your=document.createElement('p');your.textContent='आपका जवाब: '+(answers[i]===null?'नहीं दिया':q.o[answers[i]])+' '+(ok?'✓':'✗');your.style.color=ok?'#087a55':'#b62d58';const correct=document.createElement('p');correct.textContent='सही जवाब: '+q.o[q.a];correct.style.fontWeight='800';const exp=document.createElement('p');exp.textContent='व्याख्या: '+q.e;exp.style.color='var(--muted)';card.append(h,your,correct,exp);$('review').appendChild(card)})}
 function quit(){clearInterval(timer);showHome()}
 function showHome(){clearInterval(timer);$('game').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');refresh()}
-refresh();refreshCount();
+refresh();refreshCount();initAuth();
 let selectedRating=0,reviewFormStartedAt=0;
 $('reviewForm').addEventListener('input',()=>{if(!reviewFormStartedAt)reviewFormStartedAt=Date.now()});
 function getReviewToken(){
