@@ -2,6 +2,23 @@ const SUPABASE_URL='https://ppujnjgikemwvttvoelh.supabase.co';
 const SUPABASE_KEY='sb_publishable_tO3tW752_U6tz6wMri8cZQ_Plm4rKut';
 const categories={number:'Number Series',coding:'Coding-Decoding',blood:'Blood Relations',direction:'Direction Test',analogy:'Analogy',classification:'Classification',math:'Mathematical Reasoning',verbal:'Verbal Reasoning',logic:'Logical Reasoning',puzzle:'Puzzles',nonverbal:'Non-Verbal Reasoning',missing:'Missing Numbers'};
 const labels={mix:'मिक्स टेस्ट',...categories};
+const BANK_BASE=SUPABASE_URL+'/storage/v1/object/public/question-bank/';
+let bankManifestPromise=null;
+async function getBankManifest(){
+ if(!bankManifestPromise)bankManifestPromise=fetch(BANK_BASE+'manifest.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Question bank manifest unavailable');return r.json()}).then(m=>{if(m.total_questions!==1200000||!Array.isArray(m.shards))throw Error('Question bank manifest invalid');return m}).catch(e=>{bankManifestPromise=null;throw e});
+ return bankManifestPromise;
+}
+function shuffled(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+async function loadPackagedQuestions(mode){
+ const manifest=await getBankManifest();
+ const allCategories=Object.keys(manifest.categories);
+ const chosen=mode==='mix'?shuffled(allCategories).slice(0,3):[categories[mode]];
+ const shards=chosen.map(category=>{const available=manifest.shards.filter(s=>s.category===category);if(!available.length)throw Error('No shard for '+category);return {category,...available[Math.floor(Math.random()*available.length)]}});
+ const batches=await Promise.all(shards.map(async s=>{const r=await fetch(BANK_BASE+s.path,{cache:'force-cache'});if(!r.ok)throw Error('Question shard unavailable: '+s.path);const rows=await r.json();if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
+ const rows=shuffled(batches.flat()).slice(0,10);
+ if(rows.length!==10)throw Error('Not enough questions in selected shards');
+ return rows.map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));
+}
 const demo=[
 {c:'Number Series',q:'श्रृंखला पूरी करो: 2, 4, 8, 16, __',o:['20','24','32','30'],a:2,e:'हर संख्या को 2 से गुणा किया गया है। 16 × 2 = 32।'},
 {c:'Number Series',q:'5, 10, 15, 20, __ में अगली संख्या?',o:['22','25','30','35'],a:1,e:'हर बार 5 जोड़ा जा रहा है। अगली संख्या 25 है।'},
@@ -23,8 +40,8 @@ let questions=[],answers=[],index=0,started=0,timer=null,source='database',stats
 const $=id=>document.getElementById(id);
 async function rpc(name,args={}){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw Error('Database '+r.status);return r.json()}
 function refresh(){$('best').textContent=stats.best;$('played').textContent=stats.played;$('totalCorrect').textContent=stats.correct}
-async function refreshCount(){try{const n=Number(await rpc('get_quiz_question_count'));$('bankStatus').textContent='डेटाबेस में '+n.toLocaleString('en-IN')+' सत्यापित और प्रकाशित सवाल उपलब्ध हैं।'+(n?'':' अभी सवाल जोड़े नहीं गए हैं; डेमो सवाल केवल अभ्यास के लिए हैं।')}catch{$('bankStatus').textContent='डेटाबेस से संपर्क नहीं हो पाया। इंटरनेट उपलब्ध होने पर दोबारा कोशिश करें।'}}
-async function start(mode){$('home').classList.add('hide');$('result').classList.add('hide');$('game').classList.remove('hide');$('question').textContent='सवाल लोड हो रहे हैं…';$('options').innerHTML='';$('next').classList.add('hide');try{const rows=await rpc('get_quiz_questions',{p_category:mode==='mix'?null:categories[mode],p_limit:10});questions=(Array.isArray(rows)?rows:[]).map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));source='database'}catch{questions=[]}if(!questions.length){questions=demo.filter(q=>mode==='mix'||q.c===categories[mode]).sort(()=>Math.random()-.5).slice(0,10);source='demo'}if(!questions.length){$('game').classList.add('hide');$('home').classList.remove('hide');alert('इस श्रेणी में अभी कोई सत्यापित सवाल उपलब्ध नहीं है। सवाल जुड़ने के बाद यह टेस्ट शुरू होगा।');return}answers=Array(questions.length).fill(null);index=0;started=Date.now();$('category').textContent=labels[mode]+(source==='demo'?' · डेमो':'');clearInterval(timer);timer=setInterval(updateTimer,1000);render()}
+async function refreshCount(){try{const m=await getBankManifest();$('bankStatus').textContent='ऑनलाइन सवाल-बैंक में '+m.total_questions.toLocaleString('en-IN')+' सवाल उपलब्ध हैं। 12 श्रेणियाँ · हर श्रेणी में 1,00,000 सवाल।'}catch{try{const n=Number(await rpc('get_quiz_question_count'));$('bankStatus').textContent='डेटाबेस में '+n.toLocaleString('en-IN')+' प्रकाशित सवाल उपलब्ध हैं।'}catch{$('bankStatus').textContent='सवाल-बैंक से संपर्क नहीं हो पाया। इंटरनेट उपलब्ध होने पर दोबारा कोशिश करें।'}}}
+async function start(mode){$('home').classList.add('hide');$('result').classList.add('hide');$('game').classList.remove('hide');$('question').textContent='सवाल लोड हो रहे हैं…';$('options').innerHTML='';$('next').classList.add('hide');questions=[];try{questions=await loadPackagedQuestions(mode);source='storage'}catch(storageError){try{const rows=await rpc('get_quiz_questions',{p_category:mode==='mix'?null:categories[mode],p_limit:10});questions=(Array.isArray(rows)?rows:[]).map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));source='database'}catch{questions=[]}}if(!questions.length){questions=shuffled(demo.filter(q=>mode==='mix'||q.c===categories[mode])).slice(0,10);source='demo'}if(!questions.length){$('game').classList.add('hide');$('home').classList.remove('hide');alert('इस श्रेणी में अभी सवाल उपलब्ध नहीं हैं।');return}answers=Array(questions.length).fill(null);index=0;started=Date.now();$('category').textContent=labels[mode]+(source==='demo'?' · डेमो':source==='storage'?' · ऑनलाइन बैंक':' · डेटाबेस');clearInterval(timer);timer=setInterval(updateTimer,1000);render()}
 function updateTimer(){$('timer').textContent=fmt(Math.floor((Date.now()-started)/1000))}
 function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function render(){const q=questions[index];$('counter').textContent='सवाल '+(index+1)+' / '+questions.length;$('score').textContent='—';$('progress').style.width=(index/questions.length*100)+'%';$('question').textContent=q.q;$('feedback').className='hide';$('next').classList.add('hide');$('options').innerHTML='';q.o.forEach((v,i)=>{const b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+'. '+v;b.onclick=()=>choose(i);$('options').appendChild(b)})}
