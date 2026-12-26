@@ -77,13 +77,14 @@ function finish(timeExpired=false){if($('game').classList.contains('hide'))retur
 function quit(){clearInterval(timer);showHome()}
 function showHome(){clearInterval(timer);$('game').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');refresh()}
 refresh();refreshCount();
-let selectedRating=0;
+let selectedRating=0,reviewFormStartedAt=0;
+$('reviewForm').addEventListener('input',()=>{if(!reviewFormStartedAt)reviewFormStartedAt=Date.now()});
 function getReviewToken(){
  let token=localStorage.getItem('rm-review-token');
  if(!token){token=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));localStorage.setItem('rm-review-token',token)}
  return token;
 }
-function setRating(n){selectedRating=n;document.querySelectorAll('.rate-star').forEach(b=>b.textContent=Number(b.dataset.rating)<=n?'★':'☆')}
+function setRating(n){if(!reviewFormStartedAt)reviewFormStartedAt=Date.now();selectedRating=n;document.querySelectorAll('.rate-star').forEach(b=>b.textContent=Number(b.dataset.rating)<=n?'★':'☆')}
 async function loadReviews(){
  try{
   const data=await rpc('get_app_review_summary');
@@ -110,9 +111,10 @@ $('reviewForm').addEventListener('submit',async e=>{
  if(!review&&selectedRating<1){msg.textContent='कृपया अपनी रेटिंग दें।';return}
  btn.disabled=true;btn.textContent='भेजा जा रहा है…';msg.textContent='';
  try{
-  const res=await fetch(SUPABASE_URL+'/rest/v1/app_reviews',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({client_token:getReviewToken(),reviewer_name:name,rating:selectedRating,review})});
-  if(!res.ok){const detail=await res.text();if(res.status===409||detail.includes('app_reviews_client_token_key'))throw Error('इस डिवाइस से पहले ही रिव्यू भेजा जा चुका है।');throw Error('रिव्यू सेव नहीं हुआ। कृपया थोड़ी देर बाद फिर कोशिश करें।')}
-  msg.textContent='धन्यवाद! आपका रिव्यू सफलतापूर्वक भेज दिया गया।';$('reviewForm').reset();setRating(0);await loadReviews();
+  const res=await fetch(SUPABASE_URL+'/functions/v1/submit-app-review',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({client_token:getReviewToken(),reviewer_name:name,rating:selectedRating,review,submitted_at:reviewFormStartedAt,website:$('reviewWebsite').value})});
+  const payload=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error(payload.error||(res.status===429?'आज रिव्यू भेजने की सीमा पूरी हो गई।':'रिव्यू सेव नहीं हुआ। कृपया बाद में कोशिश करें।'));
+  msg.textContent=payload.message||'धन्यवाद! आपका रिव्यू जाँच के बाद दिखेगा।';$('reviewForm').reset();reviewFormStartedAt=0;setRating(0);await loadReviews();
  }catch(err){msg.textContent=err.message||'रिव्यू भेजने में समस्या आई।'}
  finally{btn.disabled=false;btn.textContent='रेटिंग और रिव्यू भेजें'}
 });
