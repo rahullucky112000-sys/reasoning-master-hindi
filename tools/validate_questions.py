@@ -103,10 +103,13 @@ def validate(row, i):
         b, c, total = map(int, m.groups())
         if int(ans) != total-b*c: fail(i, category, "incorrect reverse-operation answer")
     elif category == "Non-Verbal Reasoning":
-        m = re.search(r"आकृति-श्रृंखला:\s*(.)\s*(.*?)।\s*अगला पद", q)
-        if not m: fail(i, category, "question format mismatch")
-        symbol = m.group(1)
-        seq = [int(x) for x in re.findall(r"\d+", m.group(2))]
+        if "आकृति-श्रृंखला:" not in q or "अगला पद" not in q:
+            fail(i, category, "question format mismatch")
+        body = q.split("आकृति-श्रृंखला:", 1)[1].split("।", 1)[0].strip()
+        tokens = body.split()
+        if not tokens: fail(i, category, "missing shape symbol")
+        symbol = tokens[0]
+        seq = [int(x) for x in re.findall(r"\d+", body)]
         if len(seq) != 4 or len(set(seq[j+1]-seq[j] for j in range(3))) != 1:
             fail(i, category, "invalid visual-number sequence")
         if ans != f"{symbol} {seq[-1]+seq[1]-seq[0]}": fail(i, category, "incorrect next visual term")
