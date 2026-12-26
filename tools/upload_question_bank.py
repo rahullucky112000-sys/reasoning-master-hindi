@@ -34,7 +34,7 @@ def main():
         }).encode(), {"Content-Type": "application/json"})
         print("Created public question-bank bucket.")
     except RuntimeError as exc:
-        if "HTTP 409" not in str(exc):
+        if "HTTP 409" not in str(exc) and "BucketAlreadyExists" not in str(exc):
             raise
         request(bucket_url + "/" + BUCKET, key, "PUT", json.dumps({
             "public": True, "file_size_limit": 10_000_000,
