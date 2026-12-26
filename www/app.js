@@ -106,7 +106,7 @@ $('reviewForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const msg=$('reviewMessage'),btn=$('submitReview'),review=$('reviewText').value.trim(),name=$('reviewName').value.trim()||'गुमनाम';
  if(!selectedRating){msg.textContent='कृपया 1 से 5 स्टार चुनें।';return}
- if(!review){msg.textContent='कृपया अपना छोटा-सा रिव्यू भी लिखें।';return}
+ if(!review&&selectedRating<1){msg.textContent='कृपया अपनी रेटिंग दें।';return}
  btn.disabled=true;btn.textContent='भेजा जा रहा है…';msg.textContent='';
  try{
   const res=await fetch(SUPABASE_URL+'/rest/v1/app_reviews',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({client_token:getReviewToken(),reviewer_name:name,rating:selectedRating,review})});
