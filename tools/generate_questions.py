@@ -81,7 +81,7 @@ def generate_direction(rng, n):
     out = []
     dirs = ["उत्तर", "दक्षिण", "पूर्व", "पश्चिम"]
     # Coordinates avoid ambiguous compass-turn wording.
-    for _ in range(n):
+    while len(out) < n:
         x, y = 0, 0
         moves = []
         for _step in range(3):
