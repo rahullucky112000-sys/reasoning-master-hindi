@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "Validate only, or upload validated rows to private staging"
+        description: "Validate, upload a 500-row test sample, or stage the full bank"
         required: true
         type: choice
         options:
           - validate_only
+          - stage_sample
           - stage_for_review
         default: validate_only
 
@@ -33,7 +34,7 @@ jobs:
           python-version: "3.12"
 
       - name: Preflight Supabase credentials safely
-        if: inputs.action == 'stage_for_review'
+        if: inputs.action == 'stage_sample' || inputs.action == 'stage_for_review'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -72,11 +73,21 @@ jobs:
           assert set(counts.values()) == {100_000}, counts
           print(f"Verified {total:,} rows; 100,000 in each of 12 categories")
           PY
+          du -h /tmp/questions.jsonl
 
       - name: Run full semantic validation
         run: python tools/validate_questions.py /tmp/questions.jsonl
 
-      - name: Upload to private staging only
+      - name: Upload a 500-row connection and schema sample
+        if: inputs.action == 'stage_sample'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          head -n 500 /tmp/questions.jsonl > /tmp/questions-sample.jsonl
+          python tools/import_questions.py /tmp/questions-sample.jsonl --chunk-size 500
+
+      - name: Upload full bank to private staging only
         if: inputs.action == 'stage_for_review'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -87,6 +98,10 @@ jobs:
       - name: Explain validation-only result
         if: inputs.action == 'validate_only'
         run: echo "Validation completed. No rows were uploaded or published."
+
+      - name: Confirm sample remains unpublished
+        if: inputs.action == 'stage_sample'
+        run: echo "Only a 500-row test sample was uploaded to private staging. Nothing was published."
 
       - name: Confirm staging remains unpublished
         if: inputs.action == 'stage_for_review'
