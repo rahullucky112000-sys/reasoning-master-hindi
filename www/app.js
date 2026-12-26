@@ -57,19 +57,38 @@ let authClient=null,currentAuthUser=null;
 function authMessage(message){const el=$('authMessage');if(el)el.textContent=message||''}
 function showAuth(){const gate=$('authGate');if(gate)gate.classList.remove('hide')}
 function hideAuth(){const gate=$('authGate');if(gate)gate.classList.add('hide')}
+function updateAuthControls(){
+ const status=$('accountStatus'),login=$('profileLogin'),logout=$('profileLogout');
+ if(status)status.textContent=!authClient?'Login सेवा उपलब्ध नहीं है।':!currentAuthUser?'आप Login नहीं हैं।':currentAuthUser.is_anonymous?'Guest के रूप में Login हैं।':('Login हैं'+(currentAuthUser.email?' · '+currentAuthUser.email:'')+'.');
+ if(login)login.disabled=!authClient;
+ if(logout)logout.disabled=!currentAuthUser;
+}
+function openProfileLogin(){
+ if(!authClient){authMessage('Login सेवा लोड नहीं हुई। इंटरनेट चालू करके पेज रीफ्रेश करें।');showAuth();return}
+ authMessage(currentAuthUser?'दूसरे खाते से Login करने के लिए नीचे विकल्प चुनें।':'Login करने के लिए नीचे विकल्प चुनें।');
+ showAuth();
+}
+async function logoutProfile(){
+ if(!authClient||!currentAuthUser)return;
+ const button=$('profileLogout');if(button)button.disabled=true;
+ try{
+  const {error}=await authClient.auth.signOut();if(error)throw error;
+  currentAuthUser=null;updateAuthControls();authMessage('आप Logout हो गए हैं।');showAuth();
+ }catch(e){authMessage('Logout नहीं हो पाया: '+(e.message||'दोबारा कोशिश करें।'));updateAuthControls()}
+}
 async function initAuth(){
  try{
   if(!window.supabase?.createClient)throw Error('लॉगिन सेवा लोड नहीं हुई। इंटरनेट चालू करके पेज रीफ्रेश करें।');
   authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data,error}=await authClient.auth.getSession();if(error)throw error;
-  currentAuthUser=data.session?.user||null;
+  currentAuthUser=data.session?.user||null;updateAuthControls();
   if(currentAuthUser){hideAuth();authMessage('');await ensurePlayerProfile();syncPendingScores().catch(()=>{});}else showAuth();
-  authClient.auth.onAuthStateChange(async (_event,session)=>{currentAuthUser=session?.user||null;if(currentAuthUser){hideAuth();ensurePlayerProfile().then(()=>syncPendingScores()).catch(()=>{});}else showAuth();});
- }catch(e){showAuth();authMessage(e.message||'लॉगिन सेवा उपलब्ध नहीं है।')}
+  authClient.auth.onAuthStateChange(async (_event,session)=>{currentAuthUser=session?.user||null;updateAuthControls();if(currentAuthUser){hideAuth();ensurePlayerProfile().then(()=>syncPendingScores()).catch(()=>{});}else showAuth();});
+ }catch(e){updateAuthControls();showAuth();authMessage(e.message||'लॉगिन सेवा उपलब्ध नहीं है।')}
 }
 async function continueGuest(){
  const b=$('guestLogin');b.disabled=true;authMessage('Guest खाता बनाया जा रहा है…');
- try{const {data,error}=await authClient.auth.signInAnonymously();if(error)throw error;currentAuthUser=data.user;hideAuth();authMessage('');await ensurePlayerProfile();}
+ try{const {data,error}=await authClient.auth.signInAnonymously();if(error)throw error;currentAuthUser=data.user;updateAuthControls();hideAuth();authMessage('');await ensurePlayerProfile();}
  catch(e){authMessage('Guest लॉगिन नहीं हो पाया। Supabase में Anonymous Sign-ins चालू करें। '+(e.message||''));}
  finally{b.disabled=false}
 }
