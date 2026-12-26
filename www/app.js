@@ -50,8 +50,8 @@ async function initAuth(){
   authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data,error}=await authClient.auth.getSession();if(error)throw error;
   currentAuthUser=data.session?.user||null;
-  if(currentAuthUser){hideAuth();authMessage('');await ensurePlayerProfile();}else showAuth();
-  authClient.auth.onAuthStateChange(async (_event,session)=>{currentAuthUser=session?.user||null;if(currentAuthUser){hideAuth();ensurePlayerProfile().catch(()=>{});}else showAuth();});
+  if(currentAuthUser){hideAuth();authMessage('');await ensurePlayerProfile();syncPendingScores().catch(()=>{});}else showAuth();
+  authClient.auth.onAuthStateChange(async (_event,session)=>{currentAuthUser=session?.user||null;if(currentAuthUser){hideAuth();ensurePlayerProfile().then(()=>syncPendingScores()).catch(()=>{});}else showAuth();});
  }catch(e){showAuth();authMessage(e.message||'लॉगिन सेवा उपलब्ध नहीं है।')}
 }
 async function continueGuest(){
@@ -143,7 +143,7 @@ let activeExam=localStorage.getItem('rm-exam')||'bpsc';
 let lastResultShare='';
 function renderExamGroups(){
  const grid=$('examGrid');if(!grid)return;grid.innerHTML='';
- examGroups.forEach(x=>{const b=document.createElement('button');b.className='exam-card'+(x.id===activeExam?' active':'');b.type='button';b.innerHTML='<span style="font-size:25px">'+x.icon+'</span><b>'+x.name+'</b><small>'+x.desc+'</small>';b.onclick=()=>{activeExam=x.id;localStorage.setItem('rm-exam',activeExam);renderExamGroups();$('selectedExamTitle').textContent=x.icon+' '+x.name;$('examBoardInfo').textContent=x.name+' के लिए अलग Weekly, Monthly और Yearly रैंकिंग समूह।';$('examBoardStatus').textContent='इस परीक्षा का लीडरबोर्ड सर्वर से जोड़ने का अगला चरण बाकी है।'};grid.appendChild(b)});
+ examGroups.forEach(x=>{const b=document.createElement('button');b.className='exam-card'+(x.id===activeExam?' active':'');b.type='button';b.innerHTML='<span style="font-size:25px">'+x.icon+'</span><b>'+x.name+'</b><small>'+x.desc+'</small>';b.onclick=()=>{activeExam=x.id;localStorage.setItem('rm-exam',activeExam);renderExamGroups();$('selectedExamTitle').textContent=x.icon+' '+x.name;$('examBoardInfo').textContent=x.name+' के लिए अलग Weekly, Monthly और Yearly रैंकिंग समूह।';loadExamBoard('weekly');};grid.appendChild(b)});
  const selected=examGroups.find(x=>x.id===activeExam)||examGroups[0];$('selectedExamTitle').textContent=selected.icon+' '+selected.name;
 }
 async function showExamBoard(period){await loadExamBoard(period)}
@@ -166,10 +166,18 @@ async function savePlayerProfile(){
 }
 async function saveExamScore(s){
  if(!authClient||!currentAuthUser)return;
- const eventId=crypto.randomUUID();
- const {error}=await authClient.from('exam_score_events').insert({event_id:eventId,user_id:currentAuthUser.id,exam_id:activeExam,question_count:s.total,correct_count:s.score,wrong_count:s.wrong,unanswered_count:s.unanswered,duration_seconds:s.duration});
- if(error)throw error;
+ const payload={event_id:crypto.randomUUID(),user_id:currentAuthUser.id,exam_id:activeExam,question_count:s.total,correct_count:s.score,wrong_count:s.wrong,unanswered_count:s.unanswered,duration_seconds:s.duration};
+ const {error}=await authClient.from('exam_score_events').upsert(payload,{onConflict:'event_id',ignoreDuplicates:true});
+ if(error){const queue=JSON.parse(localStorage.getItem('rm-pending-scores')||'[]');queue.push(payload);localStorage.setItem('rm-pending-scores',JSON.stringify(queue));throw error;}
 }
+async function syncPendingScores(){
+ if(!authClient||!currentAuthUser||!navigator.onLine)return;
+ const queue=JSON.parse(localStorage.getItem('rm-pending-scores')||'[]');if(!queue.length)return;
+ const keep=[];
+ for(const item of queue){const {error}=await authClient.from('exam_score_events').upsert(item,{onConflict:'event_id',ignoreDuplicates:true});if(error)keep.push(item)}
+ localStorage.setItem('rm-pending-scores',JSON.stringify(keep));
+}
+window.addEventListener('online',()=>syncPendingScores().then(()=>loadExamBoard('weekly')).catch(()=>{}));
 async function loadExamBoard(period){
  const names={weekly:'साप्ताहिक',monthly:'मासिक',yearly:'वार्षिक'},target=$('examBoardStatus');
  target.textContent=names[period]+' लीडरबोर्ड लोड हो रहा है…';
