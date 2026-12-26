@@ -5,8 +5,21 @@ const labels={mix:'मिक्स टेस्ट',...categories};
 const BANK_BASE=SUPABASE_URL+'/storage/v1/object/public/question-bank/';
 let bankManifestPromise=null;
 async function getBankManifest(){
- if(!bankManifestPromise)bankManifestPromise=fetch(BANK_BASE+'manifest.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Question bank manifest unavailable');return r.json()}).then(m=>{if(m.total_questions!==1200000||!Array.isArray(m.shards))throw Error('Question bank manifest invalid');return m}).catch(e=>{bankManifestPromise=null;throw e});
+ if(!bankManifestPromise)bankManifestPromise=fetch(BANK_BASE+'manifest.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Question bank manifest unavailable');return r.json()}).then(m=>{if(m.total_questions!==1200000||!Array.isArray(m.shards))throw Error('Question bank manifest invalid');localStorage.setItem('rm-bank-manifest',JSON.stringify(m));return m}).catch(e=>{bankManifestPromise=null;const saved=localStorage.getItem('rm-bank-manifest');if(saved){const m=JSON.parse(saved);if(m.total_questions===1200000&&Array.isArray(m.shards))return m}throw e});
  return bankManifestPromise;
+}
+function openQuestionCache(){
+ return new Promise((resolve,reject)=>{const req=indexedDB.open('reasoning-master-hindi-bank',1);req.onupgradeneeded=()=>req.result.createObjectStore('shards',{keyPath:'path'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+}
+async function getCachedShard(path){
+ try{const db=await openQuestionCache();return await new Promise((resolve,reject)=>{const tx=db.transaction('shards','readonly'),req=tx.objectStore('shards').get(path);req.onsuccess=()=>resolve(req.result?.bytes||null);req.onerror=()=>reject(req.error)})}catch{return null}
+}
+async function cacheShard(path,bytes){
+ try{const db=await openQuestionCache();await new Promise((resolve,reject)=>{const tx=db.transaction('shards','readwrite');tx.objectStore('shards').put({path,bytes,stored_at:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(e){console.warn('Offline cache unavailable',e)}
+}
+async function loadShardBytes(shard){
+ try{const response=await fetch(BANK_BASE+shard.path,{cache:'force-cache'});if(!response.ok)throw Error('Network shard fetch failed');const bytes=await response.arrayBuffer();await cacheShard(shard.path,bytes);return bytes}
+ catch(error){const cached=await getCachedShard(shard.path);if(cached)return cached;throw error}
 }
 function shuffled(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 async function loadPackagedQuestions(mode,requestedCount){
@@ -16,7 +29,7 @@ async function loadPackagedQuestions(mode,requestedCount){
  const shards=[];let capacity=0;
  for(const s of shuffled(available)){shards.push(s);capacity+=s.count;if(capacity>=requestedCount)break;}
  if(capacity<requestedCount)throw Error('चुनी गई श्रेणी में इतने सवाल उपलब्ध नहीं हैं।');
- const batches=await Promise.all(shards.map(async s=>{const r=await fetch(BANK_BASE+s.path,{cache:'force-cache'});if(!r.ok)throw Error('Question shard unavailable: '+s.path);const bytes=await r.arrayBuffer();let rows;if(new Uint8Array(bytes,0,2)[0]===0x1f&&new Uint8Array(bytes,0,2)[1]===0x8b){if(typeof DecompressionStream==='undefined')throw Error('इस ब्राउज़र में gzip decoding उपलब्ध नहीं है');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));rows=JSON.parse(await new Response(stream).text())}else{rows=JSON.parse(new TextDecoder().decode(bytes))}if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
+ const batches=await Promise.all(shards.map(async s=>{const bytes=await loadShardBytes(s);let rows;if(new Uint8Array(bytes,0,2)[0]===0x1f&&new Uint8Array(bytes,0,2)[1]===0x8b){if(typeof DecompressionStream==='undefined')throw Error('इस ब्राउज़र में gzip decoding उपलब्ध नहीं है');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));rows=JSON.parse(await new Response(stream).text())}else{rows=JSON.parse(new TextDecoder().decode(bytes))}if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
  const rows=shuffled(batches.flat()).slice(0,requestedCount);
  if(rows.length!==requestedCount)throw Error('Not enough questions in selected shards');
  return rows.map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));
