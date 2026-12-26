@@ -11,7 +11,9 @@ from pathlib import Path
 
 CATEGORIES = [
     "Number Series", "Missing Numbers", "Mathematical Reasoning",
-    "Direction Test", "Coding-Decoding",
+    "Direction Test", "Coding-Decoding", "Analogy", "Classification",
+    "Verbal Reasoning", "Logical Reasoning", "Puzzles", "Non-Verbal Reasoning",
+    "Blood Relations",
 ]
 
 def item(category, question, options, answer, explanation, difficulty="easy"):
@@ -134,10 +136,11 @@ def generate_analogy(rng, n):
 
 def generate_classification(rng,n):
     groups=[(["सेब","आम","केला","गाजर"],"गाजर","सब्ज़ी"),(["कुर्सी","मेज़","सोफ़ा","गुलाब"],"गुलाब","फूल"),(["सोमवार","मंगलवार","शुक्रवार","जनवरी"],"जनवरी","महीना"),(["तांबा","लोहा","सोना","लकड़ी"],"लकड़ी","अधातु"),(["कबूतर","तोता","कौआ","बाघ"],"बाघ","स्तनधारी"),(["वृत्त","त्रिभुज","वर्ग","घन"],"घन","त्रि-आयामी आकृति"),(["मीटर","किलोमीटर","सेंटीमीटर","लीटर"],"लीटर","आयतन की इकाई"),(["गंगा","यमुना","गोदावरी","हिमालय"],"हिमालय","पर्वत"),(["शेर","चीता","तेंदुआ","हिरण"],"हिरण","शाकाहारी"),(["हाइड्रोजन","ऑक्सीजन","नाइट्रोजन","पानी"],"पानी","यौगिक")]
+    prompts=["निम्नलिखित में से अलग शब्द चुनिए: ","कौन-सा विकल्प बाकी तीन से भिन्न है? ","समूह में असंगत शब्द पहचानिए: ","इन चार में से अलग वस्तु कौन-सी है? ","वर्गीकरण के अनुसार अलग विकल्प चुनें: "]
     out=[]
     for _ in range(n):
         vals,odd,why=rng.choice(groups); opts,idx=shuffled(odd,[v for v in vals if v!=odd],rng)
-        out.append(item("Classification","निम्नलिखित में से अलग शब्द चुनिए: "+", ".join(opts),opts,idx,f"{odd} {why} है जबकि शेष तीन एक ही समूह के हैं।"))
+        out.append(item("Classification",rng.choice(prompts)+", ".join(opts),opts,idx,f"{odd} {why} है जबकि शेष तीन एक ही समूह के हैं।"))
     return out
 
 def generate_verbal(rng,n):
