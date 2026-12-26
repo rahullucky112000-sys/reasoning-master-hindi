@@ -53,11 +53,11 @@ def validate(obj: dict, line: int) -> tuple[dict | None, list[str]]:
     }, []
 
 def post_rows(url: str, key: str, rows: list[dict]) -> None:
-    endpoint = url.rstrip("/") + "/rest/v1/question_import_staging"
+    endpoint = url.rstrip("/") + "/rest/v1/question_import_staging?on_conflict=duplicate_hash"
     body = json.dumps(rows, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(endpoint, data=body, method="POST", headers={
         "apikey": key, "Authorization": "Bearer " + key,
-        "Content-Type": "application/json", "Prefer": "return=minimal",
+        "Content-Type": "application/json", "Prefer": "resolution=ignore-duplicates,return=minimal",
     })
     try:
         with urllib.request.urlopen(req, timeout=60) as response:
@@ -72,7 +72,7 @@ def main() -> int:
     parser.add_argument("input", help="JSONL question file")
     parser.add_argument("--dry-run", action="store_true", help="validate only; do not upload")
     parser.add_argument("--batch-id", help="reuse a UUID batch id; otherwise generate one")
-    parser.add_argument("--chunk-size", type=int, default=200)
+    parser.add_argument("--chunk-size", type=int, default=500)
     args = parser.parse_args()
     if not 1 <= args.chunk_size <= 500: parser.error("--chunk-size must be 1..500")
     batch_id = str(uuid.UUID(args.batch_id)) if args.batch_id else str(uuid.uuid4())
@@ -107,7 +107,7 @@ def main() -> int:
     for start in range(0, len(valid), args.chunk_size):
         post_rows(url, key, valid[start:start + args.chunk_size])
         print(f"Staged {min(start + args.chunk_size, len(valid))}/{len(valid)}")
-    print("Upload complete. Rows remain pending human review; none are published automatically.")
+    print("Upload requests completed. Duplicate hashes already present in staging are safely ignored. Rows remain pending human review; none are published automatically.")
     return 0
 
 if __name__ == "__main__":
