@@ -1,4 +1,4 @@
-name: Build Android Release APK
+name: Build Android Release APK # Rebuild launcher icon assets from www/icon.svg
 on:
   workflow_dispatch:
   push:
