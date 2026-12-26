@@ -1,0 +1,76 @@
+name: Stage 1.2M Hindi Reasoning Questions
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Validate only, or upload validated rows to private staging"
+        required: true
+        type: choice
+        options:
+          - validate_only
+          - stage_for_review
+        default: validate_only
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage-reasoning-question-bank
+  cancel-in-progress: false
+
+jobs:
+  generate-validate-stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate 100,000 questions per category
+        run: |
+          python tools/generate_questions.py --count 100000 --seed 20261226 --output /tmp/questions.jsonl
+
+      - name: Verify exact total and category distribution
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          counts = Counter()
+          total = 0
+          with open('/tmp/questions.jsonl', encoding='utf-8') as f:
+              for line in f:
+                  row = json.loads(line)
+                  counts[row['category']] += 1
+                  total += 1
+          assert total == 1_200_000, total
+          assert len(counts) == 12, counts
+          assert set(counts.values()) == {100_000}, counts
+          print(f"Verified {total:,} rows; 100,000 in each of 12 categories")
+          PY
+
+      - name: Run full semantic validation
+        run: python tools/validate_questions.py /tmp/questions.jsonl
+
+      - name: Upload to private staging only
+        if: inputs.action == 'stage_for_review'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || (echo "::error::Missing SUPABASE_URL repository secret" && exit 1)
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY repository secret" && exit 1)
+          python tools/import_questions.py /tmp/questions.jsonl --chunk-size 200
+
+      - name: Explain validation-only result
+        if: inputs.action == 'validate_only'
+        run: echo "Validation completed. No rows were uploaded or published."
+
+      - name: Confirm staging remains unpublished
+        if: inputs.action == 'stage_for_review'
+        run: echo "Rows were sent to private staging only. Human review and explicit promotion are still required; this workflow never publishes questions."
