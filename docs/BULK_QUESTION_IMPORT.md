@@ -20,7 +20,7 @@ Required fields:
 python3 tools/import_questions.py data/questions.jsonl --dry-run
 ```
 
-The importer rejects malformed JSON, unsupported categories, missing text, invalid answer indexes, repeated options, and duplicates within the same file. The duplicate fingerprint is SHA-256 over normalized category + question text.
+The importer rejects malformed JSON, unsupported categories, missing text, invalid answer indexes, repeated options, and duplicates within the same file. The duplicate fingerprint matches the live question bank's existing MD5 format over exact category + trimmed question text. It is a deduplication key, not a security credential.
 
 ## 2. Upload to the private staging table
 
