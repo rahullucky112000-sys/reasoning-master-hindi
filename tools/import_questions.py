@@ -3,7 +3,7 @@
 
 Required environment:
   SUPABASE_URL
-  SUPABASE_SERVICE_ROLE_KEY   (server-side secret; never commit or expose it)
+  SUPABASE_SERVICE_ROLE_KEY (server-side secret; never commit or expose it)
 
 Input: UTF-8 JSONL, one question object per line.
 """
@@ -40,7 +40,6 @@ def validate(obj: dict, line: int) -> tuple[dict | None, list[str]]:
     if not isinstance(explanation, str) or len(explanation.strip()) < 8:
         errors.append("explanation_hi is missing/too short")
     if errors: return None, [f"line {line}: {e}" for e in errors]
-    # Match the existing live-bank fingerprint format so old rows deduplicate too.
     canonical = category + "|" + question.strip()
     digest = hashlib.md5(canonical.encode("utf-8")).hexdigest()
     return {
@@ -100,9 +99,20 @@ def main() -> int:
     if args.dry_run:
         print("Dry run only. Nothing was uploaded.")
         return 0
-    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    url = (os.getenv("SUPABASE_URL") or "").strip()
+    key = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
     if not url or not key:
-        print("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your private environment.", file=sys.stderr)
+        print("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in repository secrets.", file=sys.stderr)
+        return 2
+    # HTTP header values must be ASCII. Fail safely before any request; never print the secret.
+    for label, value in (("SUPABASE_URL", url), ("SUPABASE_SERVICE_ROLE_KEY", key)):
+        try:
+            value.encode("ascii")
+        except UnicodeEncodeError as exc:
+            print(f"{label} contains non-ASCII characters at character position {exc.start}. Re-copy the exact value from Supabase; do not include labels, quotes, or Hindi text.", file=sys.stderr)
+            return 2
+    if any(ch in key for ch in "\r\n\t"):
+        print("SUPABASE_SERVICE_ROLE_KEY contains a line break or tab. Re-save the exact one-line key.", file=sys.stderr)
         return 2
     for start in range(0, len(valid), args.chunk_size):
         post_rows(url, key, valid[start:start + args.chunk_size])
