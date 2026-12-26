@@ -8,7 +8,7 @@
 <section id="dashboard" class="panel" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>रिव्यू कतार</h2><button class="btn alt" id="logout">लॉगआउट</button></div><p id="summary" class="muted">लोड हो रहा है…</p><div id="items"></div></section><p id="globalMsg" class="muted" aria-live="polite"></p></main>
 <script>
 const URL='https://ppujnjgikemwvttvoelh.supabase.co';
-const KEY='sb_publishable_tO3tW752_U6tz6wMri8cZ_Plm4rKut';
+const KEY='sb_publishable_tO3tW752_U6tz6wMri8cZQ_Plm4rKut';
 let session=null,user=null;
 const $=id=>document.getElementById(id);
 function headers(extra={}){return {apikey:KEY,Authorization:'Bearer '+(session?.access_token||KEY),'Content-Type':'application/json',...extra}}
