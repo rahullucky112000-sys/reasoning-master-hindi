@@ -1,0 +1,2 @@
+{"category":"Number Series","difficulty":"easy","question_hi":"श्रृंखला पूरी करें: 7, 14, 21, 28, __","options":["32","35","36","42"],"correct_option":1,"explanation_hi":"हर बार 7 जोड़ा जा रहा है। 28 + 7 = 35।"}
+{"category":"Coding-Decoding","difficulty":"easy","question_hi":"यदि PEN को QFO लिखा जाता है, तो CAT को कैसे लिखेंगे?","options":["DBU","DBT","CBU","ECV"],"correct_option":0,"explanation_hi":"हर अक्षर को वर्णमाला में एक स्थान आगे बढ़ाया गया है: C→D, A→B, T→U।"}
