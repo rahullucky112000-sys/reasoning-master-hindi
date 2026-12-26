@@ -49,5 +49,35 @@ class GeneratorTests(unittest.TestCase):
         b = GEN.generate_coding(random.Random(123), 50)
         self.assertEqual(a, b)
 
+    def test_generated_answers_appear_in_explanations(self):
+        rng = random.Random(7721)
+        for category, fn in GEN.GENERATORS.items():
+            for row in fn(rng, 100):
+                answer = row["options"][row["correct_option"]]
+                if category == "Non-Verbal Reasoning":
+                    self.assertIn(answer.split()[-1], row["explanation_hi"], row)
+                else:
+                    self.assertIn(answer, row["explanation_hi"], (category, row))
+
+    def test_analogy_answer_uses_same_multiplier(self):
+        import re
+        for row in GEN.generate_analogy(random.Random(91), 100):
+            a, b, c = map(int, re.search(r"(\\d+) : (\\d+) :: (\\d+) : \\?", row["question_hi"]).groups())
+            self.assertEqual(int(row["options"][row["correct_option"]]), c * (b // a))
+
+    def test_math_answer_key_is_arithmetically_correct(self):
+        import re
+        for row in GEN.generate_math(random.Random(92), 100):
+            a, op, b = re.search(r"(\\d+) ([+×-]) (\\d+)", row["question_hi"]).groups()
+            a, b = int(a), int(b)
+            expected = a+b if op == "+" else a-b if op == "-" else a*b
+            self.assertEqual(int(row["options"][row["correct_option"]]), expected)
+
+    def test_puzzle_answer_key_reverses_the_operation(self):
+        import re
+        for row in GEN.generate_puzzles(random.Random(93), 100):
+            b, c, total = map(int, re.search(r"में (\\d+) का (\\d+) गुना जोड़ने पर (\\d+)", row["question_hi"]).groups())
+            self.assertEqual(int(row["options"][row["correct_option"]]), total-b*c)
+
 if __name__ == "__main__":
     unittest.main()
