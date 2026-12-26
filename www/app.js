@@ -153,7 +153,7 @@ const examGroups=[
 ];
 const avatarOptions=['👦','👧','🧒','👨','👩','🧔','👴','👵','👶','🧑‍🎓','🐦','🦜','🦉','🦅','🐧','🦚','🐯','🐼','🦊','🐰'];
 let activeExam=localStorage.getItem('rm-exam')||'bpsc';
-let lastResultShare='';
+let lastResultShare='',currentPeriodRank=null,currentBatch='Bronze 0';
 function renderExamGroups(){
  const grid=$('examGrid');if(!grid)return;grid.innerHTML='';
  examGroups.forEach(x=>{const b=document.createElement('button');b.className='exam-card'+(x.id===activeExam?' active':'');b.type='button';b.innerHTML='<span style="font-size:25px">'+x.icon+'</span><b>'+x.name+'</b><small>'+x.desc+'</small>';b.onclick=()=>{activeExam=x.id;localStorage.setItem('rm-exam',activeExam);renderExamGroups();$('selectedExamTitle').textContent=x.icon+' '+x.name;$('examBoardInfo').textContent=x.name+' के लिए अलग Weekly, Monthly और Yearly रैंकिंग समूह।';loadExamBoard('weekly');};grid.appendChild(b)});
@@ -167,7 +167,13 @@ async function ensurePlayerProfile(){
  const {error}=await authClient.from('player_profiles').upsert({user_id:currentAuthUser.id,nickname:nick,avatar},{onConflict:'user_id'});
  if(error)throw error;
  $('profileNickname').textContent=nick;$('nicknameInput').value=nick;
- loadExamBoard('weekly').catch(()=>{});
+ loadExamBoard('weekly').catch(()=>{});loadPlayerProgress().catch(()=>{});
+}
+async function loadPlayerProgress(){
+ if(!authClient||!currentAuthUser)return;
+ const {data,error}=await authClient.rpc('get_my_lifetime_progress');if(error)throw error;
+ const row=Array.isArray(data)?data[0]:data;if(!row)return;
+ currentBatch=row.batch_name;$('playerBatch').textContent='बैच: '+row.batch_name+' · '+Number(row.total_correct).toLocaleString('en-IN')+' सही';
 }
 async function savePlayerProfile(){
  if(!currentAuthUser){showAuth();return}
@@ -200,12 +206,12 @@ async function loadExamBoard(period){
   target.innerHTML='';
   if(!data?.length){target.textContent='इस अवधि में अभी कोई स्कोर नहीं है। पहला टेस्ट आप दें!';return}
   const list=document.createElement('div');list.style.cssText='display:grid;gap:7px;margin-top:8px';
-  data.forEach(row=>{const item=document.createElement('div');item.style.cssText='display:flex;align-items:center;gap:9px;padding:8px;background:#f7f5ff;border-radius:11px';const rank=document.createElement('b');rank.textContent='#'+row.rank;const av=document.createElement('span');av.textContent=row.avatar;av.style.fontSize='23px';const name=document.createElement('span');name.textContent=row.nickname;name.style.flex='1';const score=document.createElement('b');score.textContent=Number(row.correct_answers).toLocaleString('en-IN')+' सही';item.append(rank,av,name,score);list.append(item)});
-  target.appendChild(list);
+  currentPeriodRank=data.find(row=>row.user_id===currentAuthUser.id)?.rank||null;data.forEach(row=>{const item=document.createElement('div');item.style.cssText='display:flex;align-items:center;gap:9px;padding:8px;background:#f7f5ff;border-radius:11px';const rank=document.createElement('b');rank.textContent='#'+row.rank;const av=document.createElement('span');av.textContent=row.avatar;av.style.fontSize='23px';const name=document.createElement('span');name.textContent=row.nickname;name.style.flex='1';const score=document.createElement('b');score.textContent=Number(row.correct_answers).toLocaleString('en-IN')+' सही';item.append(rank,av,name,score);list.append(item)});
+  target.appendChild(list);loadPlayerProgress().catch(()=>{});
  }catch(e){target.textContent='लीडरबोर्ड लोड नहीं हुआ। '+e.message}
 }
 async function shareResult(){
- const msg=lastResultShare||'Reasoning Master Hindi पर अपना स्कोर बनाएं: https://reasoning-master-hindi.vercel.app';
+ const msg=(lastResultShare||'Reasoning Master Hindi पर अपना स्कोर बनाएं')+' मेरा बैच: '+currentBatch+(currentPeriodRank?' · इस अवधि की रैंक: #'+currentPeriodRank:'')+'. https://reasoning-master-hindi.vercel.app';
  if(navigator.share){try{await navigator.share({text:msg})}catch(e){if(e.name!=='AbortError')alert('शेयर नहीं हो पाया।')}}
  else{try{await navigator.clipboard.writeText(msg);alert('स्कोर शेयर टेक्स्ट कॉपी हो गया।')}catch{prompt('कॉपी करके शेयर करें:',msg)}}
 }
