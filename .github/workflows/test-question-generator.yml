@@ -5,6 +5,8 @@ on:
     paths:
       - "tools/generate_questions.py"
       - "tools/validate_questions.py"
+      - "tools/import_questions.py"
+      - "tests/test_import_questions.py"
       - "tests/test_question_generator.py"
       - ".github/workflows/test-question-generator.yml"
   pull_request:
