@@ -72,9 +72,12 @@ def main():
     with urllib.request.urlopen(sample_req, timeout=60) as response:
         encoding = response.headers.get("Content-Encoding", "")
         sample_body = response.read()
-    if not sample_body.startswith(b"\x1f\x8b"):
-        raise RuntimeError("Public shard is not a valid gzip stream.")
-    sample_rows = json.loads(gzip.decompress(sample_body))
+    if sample_body.startswith(b"\x1f\x8b"):
+        decoded_sample = gzip.decompress(sample_body)
+    else:
+        # HTTP clients may transparently decompress Content-Encoding: gzip.
+        decoded_sample = sample_body
+    sample_rows = json.loads(decoded_sample)
     if len(sample_rows) != sample["count"]:
         raise RuntimeError("Public shard content/count verification failed.")
     print(f"Verified public gzip shard: {sample['path']} ({len(sample_rows):,} rows).")
