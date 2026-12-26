@@ -46,8 +46,8 @@ jobs:
           p = Path('android/app/build.gradle')
           s = p.read_text()
           if 'signingConfig signingConfigs.debug' not in s:
-              pattern = r'(buildTypes\\s*\\{\\s*release\\s*\\{)'
-              s, n = re.subn(pattern, r'\\1\\n            signingConfig signingConfigs.debug', s, count=1)
+              pattern = r'(buildTypes\s*\{\s*release\s*\{)'
+              s, n = re.subn(pattern, r'\1\n            signingConfig signingConfigs.debug', s, count=1)
               if n != 1:
                   raise SystemExit('Could not configure release signing in android/app/build.gradle')
               p.write_text(s)
