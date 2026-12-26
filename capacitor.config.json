@@ -1,0 +1,8 @@
+{
+  "appId": "in.reasoningmasterhindi.app",
+  "appName": "Reasoning Master Hindi",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
