@@ -11,7 +11,7 @@ From the repository root:
 
 ```bash
 python tools/generate_questions.py --count 1000 --seed 20261226 --output data/generated_questions.jsonl
-python tools/import_questions.py --input data/generated_questions.jsonl --dry-run
+python tools/import_questions.py data/generated_questions.jsonl --dry-run
 ```
 
 The default creates 5,000 records (1,000 per supported category). Use a new seed
