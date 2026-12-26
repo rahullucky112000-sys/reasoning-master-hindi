@@ -2,8 +2,7 @@
   "appId": "in.reasoningmasterhindi.app",
   "appName": "Reasoning Master Hindi",
   "webDir": "www",
-  "server": {
-    "url": "https://reasoning-master-hindi.vercel.app",
-    "androidScheme": "https"
+  "android": {
+    "allowMixedContent": false
   }
 }
