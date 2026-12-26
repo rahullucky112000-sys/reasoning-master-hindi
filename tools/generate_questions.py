@@ -158,7 +158,7 @@ def main():
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
         for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\\n")
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
     print(f"Generated {len(rows)} unique questions across {len(GENERATORS)} categories: {path}")
 
 if __name__ == "__main__":
