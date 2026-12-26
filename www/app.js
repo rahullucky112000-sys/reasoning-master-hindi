@@ -9,14 +9,16 @@ async function getBankManifest(){
  return bankManifestPromise;
 }
 function shuffled(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function loadPackagedQuestions(mode){
+async function loadPackagedQuestions(mode,requestedCount){
  const manifest=await getBankManifest();
- const allCategories=Object.keys(manifest.categories);
- const chosen=mode==='mix'?shuffled(allCategories).slice(0,3):[categories[mode]];
- const shards=chosen.map(category=>{const available=manifest.shards.filter(s=>s.category===category);if(!available.length)throw Error('No shard for '+category);return {category,...available[Math.floor(Math.random()*available.length)]}});
+ const categoryName=categories[mode];
+ const available=manifest.shards.filter(s=>mode==='mix'||s.category===categoryName);
+ const shards=[];let capacity=0;
+ for(const s of shuffled(available)){shards.push(s);capacity+=s.count;if(capacity>=requestedCount)break;}
+ if(capacity<requestedCount)throw Error('चुनी गई श्रेणी में इतने सवाल उपलब्ध नहीं हैं।');
  const batches=await Promise.all(shards.map(async s=>{const r=await fetch(BANK_BASE+s.path,{cache:'force-cache'});if(!r.ok)throw Error('Question shard unavailable: '+s.path);const bytes=await r.arrayBuffer();let rows;if(new Uint8Array(bytes,0,2)[0]===0x1f&&new Uint8Array(bytes,0,2)[1]===0x8b){if(typeof DecompressionStream==='undefined')throw Error('इस ब्राउज़र में gzip decoding उपलब्ध नहीं है');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));rows=JSON.parse(await new Response(stream).text())}else{rows=JSON.parse(new TextDecoder().decode(bytes))}if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
- const rows=shuffled(batches.flat()).slice(0,10);
- if(rows.length!==10)throw Error('Not enough questions in selected shards');
+ const rows=shuffled(batches.flat()).slice(0,requestedCount);
+ if(rows.length!==requestedCount)throw Error('Not enough questions in selected shards');
  return rows.map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));
 }
 const demo=[
@@ -36,18 +38,41 @@ const demo=[
 {c:'Logical Reasoning',q:'एक दर्जन में कितनी वस्तुएँ होती हैं?',o:['10','12','15','20'],a:1,e:'एक दर्जन में 12 वस्तुएँ होती हैं।'},
 {c:'Analogy',q:'डॉक्टर का संबंध अस्पताल से है, तो शिक्षक का संबंध किससे है?',o:['बाज़ार','विद्यालय','थाना','बैंक'],a:1,e:'डॉक्टर अस्पताल में काम करते हैं और शिक्षक विद्यालय में।'}
 ];
-let questions=[],answers=[],index=0,started=0,timer=null,source='database',stats=JSON.parse(localStorage.getItem('rmstats')||'{"played":0,"correct":0,"best":0}');
+let questions=[],answers=[],index=0,started=0,timer=null,source='database',selectedMode='mix',requestedCount=10,stats=JSON.parse(localStorage.getItem('rmstats')||'{"played":0,"correct":0,"best":0}');
 const $=id=>document.getElementById(id);
 async function rpc(name,args={}){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw Error('Database '+r.status);return r.json()}
 function refresh(){$('best').textContent=stats.best;$('played').textContent=stats.played;$('totalCorrect').textContent=stats.correct}
 async function refreshCount(){try{const m=await getBankManifest();$('bankStatus').textContent='ऑनलाइन सवाल-बैंक में '+m.total_questions.toLocaleString('en-IN')+' सवाल उपलब्ध हैं। 12 श्रेणियाँ · हर श्रेणी में 1,00,000 सवाल।'}catch{try{const n=Number(await rpc('get_quiz_question_count'));$('bankStatus').textContent='डेटाबेस में '+n.toLocaleString('en-IN')+' प्रकाशित सवाल उपलब्ध हैं।'}catch{$('bankStatus').textContent='सवाल-बैंक से संपर्क नहीं हो पाया। इंटरनेट उपलब्ध होने पर दोबारा कोशिश करें।'}}}
-async function start(mode){$('home').classList.add('hide');$('result').classList.add('hide');$('game').classList.remove('hide');$('question').textContent='सवाल लोड हो रहे हैं…';$('options').innerHTML='';$('next').classList.add('hide');questions=[];try{questions=await loadPackagedQuestions(mode);source='storage'}catch(storageError){try{const rows=await rpc('get_quiz_questions',{p_category:mode==='mix'?null:categories[mode],p_limit:10});questions=(Array.isArray(rows)?rows:[]).map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));source='database'}catch{questions=[]}}if(!questions.length){questions=shuffled(demo.filter(q=>mode==='mix'||q.c===categories[mode])).slice(0,10);source='demo'}if(!questions.length){$('game').classList.add('hide');$('home').classList.remove('hide');alert('इस श्रेणी में अभी सवाल उपलब्ध नहीं हैं।');return}answers=Array(questions.length).fill(null);index=0;started=Date.now();$('category').textContent=labels[mode]+(source==='demo'?' · डेमो':source==='storage'?' · ऑनलाइन बैंक':' · डेटाबेस');clearInterval(timer);timer=setInterval(updateTimer,1000);render()}
+function start(mode){
+ selectedMode=mode;
+ $('setupTitle').textContent=labels[mode]+' — राउंड सेट करें';
+ $('questionCount').value='10';
+ $('roundSetup').classList.remove('hide');
+ $('roundSetup').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function startSelected(){
+ const count=Number($('questionCount').value);
+ if(!Number.isSafeInteger(count)||count<1||count>100000){alert('कृपया 1 से 1,00,000 के बीच सवालों की संख्या चुनें।');return}
+ requestedCount=count;
+ $('roundSetup').classList.add('hide');$('home').classList.add('hide');$('result').classList.add('hide');$('game').classList.remove('hide');
+ $('question').textContent='आपके '+count.toLocaleString('en-IN')+' सवाल लोड हो रहे हैं…';$('options').innerHTML='';$('next').classList.add('hide');questions=[];
+ try{questions=await loadPackagedQuestions(selectedMode,count);source='storage'}
+ catch(storageError){
+  try{const rows=await rpc('get_quiz_questions',{p_category:selectedMode==='mix'?null:categories[selectedMode],p_limit:count});questions=(Array.isArray(rows)?rows:[]).map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));source='database'}
+  catch{questions=[]}
+ }
+ if(questions.length<count&&count<=demo.length){questions=shuffled(demo.filter(q=>selectedMode==='mix'||q.c===categories[selectedMode])).slice(0,count);source='demo'}
+ if(questions.length<count){$('game').classList.add('hide');$('home').classList.remove('hide');$('roundSetup').classList.remove('hide');alert('अभी इस राउंड के लिए '+count.toLocaleString('en-IN')+' सवाल लोड नहीं हो पाए। इंटरनेट जाँचकर कम संख्या चुनें।');return}
+ answers=Array(questions.length).fill(null);index=0;started=Date.now();
+ $('category').textContent=labels[selectedMode]+(source==='demo'?' · डेमो':source==='storage'?' · ऑनलाइन बैंक':' · डेटाबेस');
+ clearInterval(timer);timer=setInterval(updateTimer,1000);render()
+}
 function updateTimer(){$('timer').textContent=fmt(Math.floor((Date.now()-started)/1000))}
 function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function render(){const q=questions[index];$('counter').textContent='सवाल '+(index+1)+' / '+questions.length;$('score').textContent='—';$('progress').style.width=(index/questions.length*100)+'%';$('question').textContent=q.q;$('feedback').className='hide';$('next').classList.add('hide');$('options').innerHTML='';q.o.forEach((v,i)=>{const b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+'. '+v;b.onclick=()=>choose(i);$('options').appendChild(b)})}
 function choose(n){if(answers[index]!==null)return;answers[index]=n;[...document.querySelectorAll('.option')].forEach(b=>b.disabled=true);$('next').textContent=index===questions.length-1?'रिज़ल्ट देखें 🏆':'अगला सवाल →';$('next').classList.remove('hide')}
 function nextQ(){if(answers[index]===null)return;if(index<questions.length-1){index++;render()}else finish()}
-function finish(){clearInterval(timer);const elapsed=Math.floor((Date.now()-started)/1000),score=questions.reduce((s,q,i)=>s+(answers[i]===q.a?1:0),0);stats.played++;stats.correct+=score;stats.best=Math.max(stats.best,score);localStorage.setItem('rmstats',JSON.stringify(stats));refresh();$('game').classList.add('hide');$('result').classList.remove('hide');$('finalScore').textContent=score*10+'/100';$('rightCount').textContent=score+'/'+questions.length;$('wrongCount').textContent=questions.length-score;$('timeTaken').textContent=fmt(elapsed);$('resultEmoji').textContent=score>=8?'🏆':score>=5?'🌟':'💪';$('resultTitle').textContent=score>=8?'कमाल कर दिया!':score>=5?'बहुत अच्छा!':'अच्छी कोशिश!';$('resultText').textContent=questions.length+' सवालों में '+score+' सही और '+(questions.length-score)+' गलत जवाब। नीचे पूरा हल देखें।';$('review').innerHTML='';questions.forEach((q,i)=>{const ok=answers[i]===q.a,card=document.createElement('article');card.className='panel';const h=document.createElement('b');h.textContent=(i+1)+'. '+q.q;const your=document.createElement('p');your.textContent='आपका जवाब: '+(answers[i]===null?'नहीं दिया':q.o[answers[i]])+' '+(ok?'✓':'✗');your.style.color=ok?'#087a55':'#b62d58';const correct=document.createElement('p');correct.textContent='सही जवाब: '+q.o[q.a];correct.style.fontWeight='800';const exp=document.createElement('p');exp.textContent='व्याख्या: '+q.e;exp.style.color='var(--muted)';card.append(h,your,correct,exp);$('review').appendChild(card)})}
+function finish(){clearInterval(timer);const elapsed=Math.floor((Date.now()-started)/1000),score=questions.reduce((s,q,i)=>s+(answers[i]===q.a?1:0),0);stats.played++;stats.correct+=score;stats.best=Math.max(stats.best,score);localStorage.setItem('rmstats',JSON.stringify(stats));refresh();$('game').classList.add('hide');$('result').classList.remove('hide');$('finalScore').textContent=score+'/'+questions.length+' ('+Math.round(score/questions.length*100)+'%)';$('rightCount').textContent=score+'/'+questions.length;$('wrongCount').textContent=questions.length-score;$('timeTaken').textContent=fmt(elapsed);$('resultEmoji').textContent=score>=8?'🏆':score>=5?'🌟':'💪';$('resultTitle').textContent=score>=8?'कमाल कर दिया!':score>=5?'बहुत अच्छा!':'अच्छी कोशिश!';$('resultText').textContent=questions.length+' सवालों में '+score+' सही और '+(questions.length-score)+' गलत जवाब। नीचे पूरा हल देखें।';$('review').innerHTML='';questions.forEach((q,i)=>{const ok=answers[i]===q.a,card=document.createElement('article');card.className='panel';const h=document.createElement('b');h.textContent=(i+1)+'. '+q.q;const your=document.createElement('p');your.textContent='आपका जवाब: '+(answers[i]===null?'नहीं दिया':q.o[answers[i]])+' '+(ok?'✓':'✗');your.style.color=ok?'#087a55':'#b62d58';const correct=document.createElement('p');correct.textContent='सही जवाब: '+q.o[q.a];correct.style.fontWeight='800';const exp=document.createElement('p');exp.textContent='व्याख्या: '+q.e;exp.style.color='var(--muted)';card.append(h,your,correct,exp);$('review').appendChild(card)})}
 function quit(){clearInterval(timer);showHome()}
 function showHome(){clearInterval(timer);$('game').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');refresh()}
 refresh();refreshCount();
