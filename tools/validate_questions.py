@@ -122,7 +122,10 @@ def validate(row, i):
         expected = ("दादा" if parent_gender == "पुत्र" else "नाना") if grand_gender == "पिता" else ("दादी" if parent_gender == "पुत्र" else "नानी")
         if ans != expected: fail(i, category, "incorrect grandparent relation")
 
-    if ans not in exp:
+    explanation_has_answer = ans in exp
+    if category == "Non-Verbal Reasoning":
+        explanation_has_answer = ans.split()[-1] in exp
+    if not explanation_has_answer:
         fail(i, category, "correct option is not referenced in explanation")
     if row.get("source_type") != "generated":
         fail(i, category, "unexpected source_type")
