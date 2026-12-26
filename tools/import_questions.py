@@ -51,6 +51,26 @@ def validate(obj: dict, line: int) -> tuple[dict | None, list[str]]:
         "review_status": "pending",
     }, []
 
+def validate_connection_config(url: str, key: str) -> tuple[str, str]:
+    """Normalize and validate HTTP header configuration without revealing secrets."""
+    url, key = (url or "").strip(), (key or "").strip()
+    if not url or not key:
+        raise ValueError("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in repository secrets.")
+    for label, value in (("SUPABASE_URL", url), ("SUPABASE_SERVICE_ROLE_KEY", key)):
+        try:
+            value.encode("ascii")
+        except UnicodeEncodeError as exc:
+            raise ValueError(
+                f"{label} contains non-ASCII characters at character position {exc.start}. "
+                "Re-copy the exact value; do not include labels, quotes, or extra text."
+            ) from None
+    if any(ch in key for ch in "\r\n\t"):
+        raise ValueError("SUPABASE_SERVICE_ROLE_KEY contains a line break or tab.")
+    if not url.startswith("https://"):
+        raise ValueError("SUPABASE_URL must start with https://.")
+    return url.rstrip("/"), key
+
+
 def post_rows(url: str, key: str, rows: list[dict]) -> None:
     endpoint = url.rstrip("/") + "/rest/v1/question_import_staging?on_conflict=duplicate_hash"
     body = json.dumps(rows, ensure_ascii=False).encode("utf-8")
@@ -99,20 +119,13 @@ def main() -> int:
     if args.dry_run:
         print("Dry run only. Nothing was uploaded.")
         return 0
-    url = (os.getenv("SUPABASE_URL") or "").strip()
-    key = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
-    if not url or not key:
-        print("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in repository secrets.", file=sys.stderr)
-        return 2
-    # HTTP header values must be ASCII. Fail safely before any request; never print the secret.
-    for label, value in (("SUPABASE_URL", url), ("SUPABASE_SERVICE_ROLE_KEY", key)):
-        try:
-            value.encode("ascii")
-        except UnicodeEncodeError as exc:
-            print(f"{label} contains non-ASCII characters at character position {exc.start}. Re-copy the exact value from Supabase; do not include labels, quotes, or Hindi text.", file=sys.stderr)
-            return 2
-    if any(ch in key for ch in "\r\n\t"):
-        print("SUPABASE_SERVICE_ROLE_KEY contains a line break or tab. Re-save the exact one-line key.", file=sys.stderr)
+    try:
+        url, key = validate_connection_config(
+            os.getenv("SUPABASE_URL", ""),
+            os.getenv("SUPABASE_SERVICE_ROLE_KEY", ""),
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
         return 2
     for start in range(0, len(valid), args.chunk_size):
         post_rows(url, key, valid[start:start + args.chunk_size])
