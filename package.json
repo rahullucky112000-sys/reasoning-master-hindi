@@ -1,0 +1,14 @@
+{
+  "name": "reasoning-master-hindi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android APK wrapper for Reasoning Master Hindi",
+  "scripts": {},
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
