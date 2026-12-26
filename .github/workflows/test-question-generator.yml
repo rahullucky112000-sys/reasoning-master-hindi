@@ -6,13 +6,17 @@ on:
       - "tools/generate_questions.py"
       - "tools/validate_questions.py"
       - "tools/import_questions.py"
+      - "tools/package_question_bank.py"
+      - "tests/test_package_question_bank.py"
       - "tests/test_import_questions.py"
       - "tests/test_question_generator.py"
       - ".github/workflows/test-question-generator.yml"
   pull_request:
     paths:
       - "tools/generate_questions.py"
+      - "tools/package_question_bank.py"
       - "tests/test_question_generator.py"
+      - "tests/test_package_question_bank.py"
       - ".github/workflows/test-question-generator.yml"
   workflow_dispatch:
 
