@@ -40,8 +40,9 @@ def validate(obj: dict, line: int) -> tuple[dict | None, list[str]]:
     if not isinstance(explanation, str) or len(explanation.strip()) < 8:
         errors.append("explanation_hi is missing/too short")
     if errors: return None, [f"line {line}: {e}" for e in errors]
-    canonical = norm(category) + "|" + norm(question)
-    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    # Match the existing live-bank fingerprint format so old rows deduplicate too.
+    canonical = category + "|" + question.strip()
+    digest = hashlib.md5(canonical.encode("utf-8")).hexdigest()
     return {
         "batch_id": None, "category": category, "difficulty": difficulty,
         "question_hi": question.strip(), "options": options,
