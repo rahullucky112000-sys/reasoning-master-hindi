@@ -63,7 +63,7 @@ def generate_missing_numbers(rng, n):
 def generate_math(rng, n):
     out = []
     for _ in range(n):
-        a, b = rng.randint(12, 80), rng.randint(2, 20)
+        a, b = rng.randint(100, 100000), rng.randint(2, 999)
         op = rng.choice(["+", "-", "×"])
         if op == "+":
             correct, expr, explanation = a+b, f"{a} + {b}", f"{a} + {b} = {a+b}"
@@ -71,7 +71,7 @@ def generate_math(rng, n):
             a = max(a, b+1)
             correct, expr, explanation = a-b, f"{a} - {b}", f"{a} - {b} = {a-b}"
         else:
-            a, b = rng.randint(3, 20), rng.randint(2, 12)
+            a, b = rng.randint(3, 10000), rng.randint(2, 999)
             correct, expr, explanation = a*b, f"{a} × {b}", f"{a} × {b} = {a*b}"
         candidates = [correct+1, correct-1, correct+3]
         opts, idx = shuffled(correct, candidates, rng)
@@ -127,7 +127,7 @@ def generate_coding(rng, n):
 def generate_analogy(rng, n):
     out=[]
     for _ in range(n):
-        value=rng.randint(2,10000)
+        value=rng.randint(2,1000000)
         multiplier=rng.randint(2,9)
         answer=(value+1)*multiplier
         opts,idx=shuffled(answer,[answer+multiplier,answer-multiplier,answer+2*multiplier],rng)
@@ -157,7 +157,7 @@ def generate_classification(rng,n):
 def generate_verbal(rng,n):
     out=[]; names=["अमन","सीमा","रवि","नेहा","कविता","मोहन","रीना","विकास","पूजा","करण"]
     for _ in range(n):
-        x,y=rng.sample(names,2); a=rng.randint(2,20); b=a+rng.randint(1,10)
+        x,y=rng.sample(names,2); a=rng.randint(2,100000); b=a+rng.randint(1,100000)
         correct=f"{y}, {x} से बड़ा/बड़ी है"; wrong=[f"{x}, {y} से बड़ा/बड़ी है","दोनों की आयु समान है","दी गई जानकारी से निष्कर्ष नहीं निकलता"]
         opts,idx=shuffled(correct,wrong,rng)
         out.append(item("Verbal Reasoning",f"{x} की आयु {a} वर्ष और {y} की आयु {b} वर्ष है। सही निष्कर्ष चुनिए।",opts,idx,f"{b} वर्ष, {a} वर्ष से अधिक हैं। इसलिए {y}, {x} से बड़ा/बड़ी है।"))
@@ -188,9 +188,11 @@ def generate_nonverbal(rng,n):
     return out
 
 def generate_blood_relations(rng,n):
-    out=[]; names=["अजय","विजय","संजय","रोहित","मोहन","सोहन","अमित","सुमित","राहुल","करण","नीरज","दीपक"]
+    out=[]
     for _ in range(n):
-        child,parent,grand=rng.sample(names,3)
+        child,parent,grand=[f"व्यक्ति{rng.randint(1,1000000)}" for _ in range(3)]
+        while len({child,parent,grand})<3:
+            child,parent,grand=[f"व्यक्ति{rng.randint(1,1000000)}" for _ in range(3)]
         parent_gender=rng.choice(["पुत्र","पुत्री"])
         grand_gender=rng.choice(["पिता","माता"])
         if grand_gender=="पिता":
