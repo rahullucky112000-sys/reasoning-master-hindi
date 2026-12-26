@@ -166,7 +166,7 @@ def generate_verbal(rng,n):
 def generate_logical(rng,n):
     out=[]
     for _ in range(n):
-        a=rng.randint(2,5000); d=rng.randint(2,100); seq=[a+i*d for i in range(4)]; ans=a+4*d
+        a=rng.randint(2,100000); d=rng.randint(2,1000); seq=[a+i*d for i in range(4)]; ans=a+4*d
         opts,idx=shuffled(ans,[ans+d,ans-d,ans+2*d],rng)
         out.append(item("Logical Reasoning","अगला पद ज्ञात करें: "+", ".join(map(str,seq))+", ?",opts,idx,f"हर चरण में {d} की वृद्धि है। अगला पद {seq[-1]} + {d} = {ans} है।"))
     return out
@@ -182,7 +182,7 @@ def generate_puzzles(rng,n):
 def generate_nonverbal(rng,n):
     symbols=["○","△","□","◇","☆","⬟"]; out=[]
     for _ in range(n):
-        sym=rng.choice(symbols); step=rng.randint(1,5); start=rng.randint(1,1000); seq=[start+i*step for i in range(4)]; ans=start+4*step
+        sym=rng.choice(symbols); step=rng.randint(1,1000); start=rng.randint(1,1000000); seq=[start+i*step for i in range(4)]; ans=start+4*step
         opts,idx=shuffled(f"{sym} {ans}",[f"{sym} {ans+step}",f"{sym} {ans-step}",f"{sym} {ans+2*step}"],rng)
         out.append(item("Non-Verbal Reasoning",f"आकृति-श्रृंखला: {sym} {seq[0]}, {sym} {seq[1]}, {sym} {seq[2]}, {sym} {seq[3]}। अगला पद?",opts,idx,f"आकृति {sym} समान है और संख्या हर बार {step} बढ़ती है। अगली संख्या {ans} होगी।"))
     return out
