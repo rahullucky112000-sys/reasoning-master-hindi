@@ -123,11 +123,13 @@ def generate_coding(rng, n):
 
 
 def generate_analogy(rng, n):
-    pairs=[("पुस्तक","पढ़ना","भोजन","खाना"),("कलम","लिखना","चाकू","काटना"),("मछली","पानी","पक्षी","आकाश"),("डॉक्टर","अस्पताल","शिक्षक","विद्यालय"),("आँख","देखना","कान","सुनना"),("मधुमक्खी","शहद","गाय","दूध"),("दिन","सूर्य","रात","चंद्रमा"),("राजा","महल","सैनिक","छावनी"),("पेड़","फल","पौधा","फूल"),("जूता","पैर","दस्ताना","हाथ")]
     out=[]
     for _ in range(n):
-        a,b,c,d=rng.choice(pairs); opts,idx=shuffled(d,[f"{c} : सोना",f"{c} : दौड़ना",f"{c} : बोलना"],rng)
-        out.append(item("Analogy",f"{a} : {b} :: {c} : ?",opts,idx,f"पहले युग्म में {a} का संबंध {b} से है। उसी प्रकार {c} का संबंध {d} से है।"))
+        value=rng.randint(2,10000)
+        multiplier=rng.randint(2,9)
+        correct=value*multiplier
+        opts,idx=shuffled(correct,[correct+multiplier,correct-multiplier,correct+2*multiplier],rng)
+        out.append(item("Analogy",f"{value} : {value*multiplier} :: {value+1} : ?",opts,idx,f"पहले युग्म में {value} को {multiplier} से गुणा किया गया है। उसी नियम से {value+1} × {multiplier} = {correct+multiplier} होगा।"))
     return out
 
 def generate_classification(rng,n):
