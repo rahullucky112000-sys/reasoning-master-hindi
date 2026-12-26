@@ -14,7 +14,7 @@ async function loadPackagedQuestions(mode){
  const allCategories=Object.keys(manifest.categories);
  const chosen=mode==='mix'?shuffled(allCategories).slice(0,3):[categories[mode]];
  const shards=chosen.map(category=>{const available=manifest.shards.filter(s=>s.category===category);if(!available.length)throw Error('No shard for '+category);return {category,...available[Math.floor(Math.random()*available.length)]}});
- const batches=await Promise.all(shards.map(async s=>{const r=await fetch(BANK_BASE+s.path,{cache:'force-cache'});if(!r.ok)throw Error('Question shard unavailable: '+s.path);const rows=await r.json();if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
+ const batches=await Promise.all(shards.map(async s=>{const r=await fetch(BANK_BASE+s.path,{cache:'force-cache'});if(!r.ok)throw Error('Question shard unavailable: '+s.path);const bytes=await r.arrayBuffer();let rows;if(new Uint8Array(bytes,0,2)[0]===0x1f&&new Uint8Array(bytes,0,2)[1]===0x8b){if(typeof DecompressionStream==='undefined')throw Error('इस ब्राउज़र में gzip decoding उपलब्ध नहीं है');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));rows=JSON.parse(await new Response(stream).text())}else{rows=JSON.parse(new TextDecoder().decode(bytes))}if(!Array.isArray(rows)||rows.length!==s.count)throw Error('Question shard failed validation');return rows}));
  const rows=shuffled(batches.flat()).slice(0,10);
  if(rows.length!==10)throw Error('Not enough questions in selected shards');
  return rows.map(q=>({c:q.category,q:q.question_hi,o:q.options,a:Number(q.correct_option),e:q.explanation_hi}));
