@@ -38,9 +38,10 @@ class GeneratorTests(unittest.TestCase):
             vals = row["question_hi"].split(":")[1].split(",")
             idx = vals.index(" ?") if " ?" in vals else vals.index("?")
             seq = [None if j == idx else int(v.strip()) for j, v in enumerate(vals)]
-            known = [v for v in seq if v is not None]
-            d = known[1] - known[0]
-            expected = known[0] + d * idx
+            known_pairs = [(j, v) for j, v in enumerate(seq) if v is not None]
+            (j0, v0), (j1, v1) = known_pairs[:2]
+            d = (v1 - v0) // (j1 - j0)
+            expected = v0 + d * (idx - j0)
             self.assertEqual(int(row["options"][row["correct_option"]]), expected)
 
     def test_deterministic_generation(self):
