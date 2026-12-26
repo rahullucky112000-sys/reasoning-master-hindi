@@ -65,7 +65,7 @@ jobs:
         run: |
           test -n "$SUPABASE_URL" || (echo "::error::Missing SUPABASE_URL repository secret" && exit 1)
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY repository secret" && exit 1)
-          python tools/import_questions.py /tmp/questions.jsonl --chunk-size 200
+          python tools/import_questions.py /tmp/questions.jsonl --chunk-size 500
 
       - name: Explain validation-only result
         if: inputs.action == 'validate_only'
