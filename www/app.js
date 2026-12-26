@@ -76,3 +76,42 @@ function finish(){clearInterval(timer);const elapsed=Math.floor((Date.now()-star
 function quit(){clearInterval(timer);showHome()}
 function showHome(){clearInterval(timer);$('game').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');refresh()}
 refresh();refreshCount();
+let selectedRating=0;
+function getReviewToken(){
+ let token=localStorage.getItem('rm-review-token');
+ if(!token){token=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));localStorage.setItem('rm-review-token',token)}
+ return token;
+}
+function setRating(n){selectedRating=n;document.querySelectorAll('.rate-star').forEach(b=>b.textContent=Number(b.dataset.rating)<=n?'★':'☆')}
+async function loadReviews(){
+ try{
+  const data=await rpc('get_app_review_summary');
+  $('reviewAverage').textContent=Number(data.average||0).toFixed(1)+'/5';
+  $('reviewStars').textContent='★'.repeat(Math.round(Number(data.average||0)))+'☆'.repeat(5-Math.round(Number(data.average||0)));
+  $('reviewCount').textContent=(data.count||0).toLocaleString('en-IN')+' रिव्यू';
+  const list=$('reviewList');list.innerHTML='';
+  if(!data.reviews||!data.reviews.length){list.textContent='अभी तक कोई रिव्यू नहीं। पहले रिव्यू आप दें!';return}
+  data.reviews.forEach(item=>{
+   const card=document.createElement('article');card.style.cssText='border-top:1px solid var(--line);padding:11px 0';
+   const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap';
+   const name=document.createElement('strong');name.textContent=item.reviewer_name||'गुमनाम';
+   const stars=document.createElement('span');stars.textContent='★'.repeat(item.rating)+'☆'.repeat(5-item.rating);stars.style.color='#e7a400';
+   const body=document.createElement('p');body.textContent=item.review||'सिर्फ रेटिंग दी';body.style.cssText='margin:5px 0 0;color:var(--muted);white-space:pre-wrap';
+   head.append(name,stars);card.append(head,body);list.appendChild(card);
+  });
+ }catch(e){$('reviewList').textContent='रिव्यू अभी लोड नहीं हो पाए। कृपया बाद में कोशिश करें।'}
+}
+document.querySelectorAll('.rate-star').forEach(b=>b.addEventListener('click',()=>setRating(Number(b.dataset.rating))));
+$('reviewForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const msg=$('reviewMessage'),btn=$('submitReview'),review=$('reviewText').value.trim(),name=$('reviewName').value.trim()||'गुमनाम';
+ if(!selectedRating){msg.textContent='कृपया 1 से 5 स्टार चुनें।';return}
+ if(!review){msg.textContent='कृपया अपना छोटा-सा रिव्यू भी लिखें।';return}
+ btn.disabled=true;btn.textContent='भेजा जा रहा है…';msg.textContent='';
+ try{
+  const res=await fetch(SUPABASE_URL+'/rest/v1/app_reviews',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({client_token:getReviewToken(),reviewer_name:name,rating:selectedRating,review})});
+  if(!res.ok){const detail=await res.text();if(res.status===409||detail.includes('app_reviews_client_token_key'))throw Error('इस डिवाइस से पहले ही रिव्यू भेजा जा चुका है।');throw Error('रिव्यू सेव नहीं हुआ। कृपया थोड़ी देर बाद फिर कोशिश करें।')}
+  msg.textContent='धन्यवाद! आपका रिव्यू सफलतापूर्वक भेज दिया गया।';$('reviewForm').reset();setRating(0);await loadReviews();
+ }catch(err){msg.textContent=err.message||'रिव्यू भेजने में समस्या आई।'}
+ finally{btn.disabled=false;btn.textContent='रेटिंग और रिव्यू भेजें'}
+});
