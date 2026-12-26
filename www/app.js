@@ -206,12 +206,22 @@ async function loadPlayerProgress(){
  currentBatch=row.batch_name;$('playerBatch').textContent='बैच: '+row.batch_name+' · '+Number(row.total_correct).toLocaleString('en-IN')+' सही';
 }
 async function savePlayerProfile(){
- if(!currentAuthUser){showAuth();return}
  const nickname=$('nicknameInput').value.trim().slice(0,24)||'खिलाड़ी',avatar=localStorage.getItem('rm-avatar')||'👦';
  localStorage.setItem('rm-nickname',nickname);
- const {error}=await authClient.from('player_profiles').upsert({user_id:currentAuthUser.id,nickname,avatar},{onConflict:'user_id'});
- $('avatarSaved').textContent=error?'प्रोफाइल सेव नहीं हुआ: '+error.message:'प्रोफाइल सेव हो गया।';
+ localStorage.setItem('rm-avatar',avatar);
  $('profileNickname').textContent=nickname;
+ $('chosenAvatar').textContent=avatar;
+ if(!authClient||!currentAuthUser){
+  $('avatarSaved').textContent='नाम और आइकन इस डिवाइस पर सेव हो गए। Login करने पर ऑनलाइन प्रोफाइल से जुड़ जाएंगे।';
+  return;
+ }
+ try{
+  const {error}=await authClient.from('player_profiles').upsert({user_id:currentAuthUser.id,nickname,avatar},{onConflict:'user_id'});
+  if(error)throw error;
+  $('avatarSaved').textContent='नाम और प्रोफाइल आइकन सेव हो गए।';
+ }catch(error){
+  $('avatarSaved').textContent='इस डिवाइस पर सेव है। ऑनलाइन सिंक नहीं हुआ: '+error.message;
+ }
 }
 async function saveExamScore(s){
  if(!authClient||!currentAuthUser)return;
@@ -279,8 +289,13 @@ async function shareResult(){
  else{try{await navigator.clipboard.writeText(msg);alert('स्कोर शेयर टेक्स्ट कॉपी हो गया।')}catch{prompt('कॉपी करके शेयर करें:',msg)}}
 }
 function renderAvatars(){
- const grid=$('avatarGrid');if(!grid)return;const saved=localStorage.getItem('rm-avatar')||'👦';$('chosenAvatar').textContent=saved;grid.innerHTML='';
- avatarOptions.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='avatar-choice'+(a===saved?' active':'');b.textContent=a;b.setAttribute('aria-label','प्रोफाइल आइकन '+a);b.onclick=()=>{localStorage.setItem('rm-avatar',a);$('chosenAvatar').textContent=a;if(authClient&&currentAuthUser)savePlayerProfile();document.querySelectorAll('.avatar-choice').forEach(z=>z.classList.toggle('active',z.textContent===a));$('avatarSaved').textContent='आपका आइकन सेव हो गया।';};grid.appendChild(b)});
+ const grid=$('avatarGrid');if(!grid)return;
+ const saved=localStorage.getItem('rm-avatar')||'👦';
+ $('chosenAvatar').textContent=saved;
+ $('profileNickname').textContent=localStorage.getItem('rm-nickname')||'आपका प्रोफाइल';
+ if($('nicknameInput')&&!$('nicknameInput').value)$('nicknameInput').value=localStorage.getItem('rm-nickname')||'';
+ grid.innerHTML='';
+ avatarOptions.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='avatar-choice'+(a===saved?' active':'');b.textContent=a;b.setAttribute('aria-label','प्रोफाइल आइकन '+a);b.onclick=()=>{localStorage.setItem('rm-avatar',a);$('chosenAvatar').textContent=a;document.querySelectorAll('.avatar-choice').forEach(z=>z.classList.toggle('active',z.textContent===a));$('avatarSaved').textContent='आइकन इस डिवाइस पर सेव हो गया। नाम के साथ स्थायी सेव करने के लिए नीचे बटन दबाएँ।';if(authClient&&currentAuthUser)savePlayerProfile();};grid.appendChild(b)});
 }
 
 renderExamGroups();
