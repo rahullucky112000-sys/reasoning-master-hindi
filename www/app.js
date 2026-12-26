@@ -71,7 +71,11 @@ async function sendEmailOtp(){
  const {error}=await authClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
  authMessage(error?error.message:'ईमेल भेज दिया गया है। Inbox खोलकर लॉगिन लिंक दबाएँ।');
 }
-async function verifyPhoneOtp(){\n const phone=$('authPhone').value.trim(),token=$('phoneOtp').value.trim();if(!/^\\d{6}$/.test(token)){authMessage('6 अंकों का OTP लिखें।');return}\n const {data,error}=await authClient.auth.verifyOtp({phone,token,type:'sms'});if(error){authMessage(error.message);return}currentAuthUser=data.user;hideAuth();authMessage('');\n}\nasync function sendPhoneOtp(){
+async function verifyPhoneOtp(){
+ const phone=$('authPhone').value.trim(),token=$('phoneOtp').value.trim();if(!/^\\d{6}$/.test(token)){authMessage('6 अंकों का OTP लिखें।');return}
+ const {data,error}=await authClient.auth.verifyOtp({phone,token,type:'sms'});if(error){authMessage(error.message);return}currentAuthUser=data.user;hideAuth();authMessage('');
+}
+async function sendPhoneOtp(){
  const phone=$('authPhone').value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){authMessage('मोबाइल नंबर देश कोड के साथ लिखें, जैसे +919876543210');return}
  authMessage('मोबाइल पर OTP भेजा जा रहा है…');
  const {error}=await authClient.auth.signInWithOtp({phone});
