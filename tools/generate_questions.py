@@ -153,7 +153,11 @@ def generate_classification(rng,n):
         if rng.random()<0.88:
             divisor=rng.randint(2,12)
             base=divisor*rng.randint(10,50000)
-            good=[base+divisor*rng.randint(1,1000) for _ in range(3)]
+            good=[]
+            while len(good)<3:
+                candidate=base+divisor*rng.randint(1,1000)
+                if candidate not in good:
+                    good.append(candidate)
             bad=base+1
             while bad%divisor==0:
                 bad+=1
