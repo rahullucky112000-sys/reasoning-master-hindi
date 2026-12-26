@@ -121,12 +121,79 @@ def generate_coding(rng, n):
         out.append(item("Coding-Decoding", f"यदि किसी शब्द के प्रत्येक अक्षर को अंग्रेज़ी वर्णमाला में {shift} स्थान आगे लिखें, तो {word} का कूट क्या होगा?", opts, idx, explanation))
     return out
 
+
+def generate_analogy(rng, n):
+    pairs=[("पुस्तक","पढ़ना","भोजन","खाना"),("कलम","लिखना","चाकू","काटना"),("मछली","पानी","पक्षी","आकाश"),("डॉक्टर","अस्पताल","शिक्षक","विद्यालय"),("आँख","देखना","कान","सुनना"),("मधुमक्खी","शहद","गाय","दूध"),("दिन","सूर्य","रात","चंद्रमा"),("राजा","महल","सैनिक","छावनी"),("पेड़","फल","पौधा","फूल"),("जूता","पैर","दस्ताना","हाथ")]
+    out=[]
+    for _ in range(n):
+        a,b,c,d=rng.choice(pairs); opts,idx=shuffled(d,[f"{c} : सोना",f"{c} : दौड़ना",f"{c} : बोलना"],rng)
+        out.append(item("Analogy",f"{a} : {b} :: {c} : ?",opts,idx,f"पहले युग्म में {a} का संबंध {b} से है। उसी प्रकार {c} का संबंध {d} से है।"))
+    return out
+
+def generate_classification(rng,n):
+    groups=[(["सेब","आम","केला","गाजर"],"गाजर","सब्ज़ी"),(["कुर्सी","मेज़","सोफ़ा","गुलाब"],"गुलाब","फूल"),(["सोमवार","मंगलवार","शुक्रवार","जनवरी"],"जनवरी","महीना"),(["तांबा","लोहा","सोना","लकड़ी"],"लकड़ी","अधातु"),(["कबूतर","तोता","कौआ","बाघ"],"बाघ","स्तनधारी"),(["वृत्त","त्रिभुज","वर्ग","घन"],"घन","त्रि-आयामी आकृति"),(["मीटर","किलोमीटर","सेंटीमीटर","लीटर"],"लीटर","आयतन की इकाई"),(["गंगा","यमुना","गोदावरी","हिमालय"],"हिमालय","पर्वत"),(["शेर","चीता","तेंदुआ","हिरण"],"हिरण","शाकाहारी"),(["हाइड्रोजन","ऑक्सीजन","नाइट्रोजन","पानी"],"पानी","यौगिक")]
+    out=[]
+    for _ in range(n):
+        vals,odd,why=rng.choice(groups); opts,idx=shuffled(odd,[v for v in vals if v!=odd],rng)
+        out.append(item("Classification","निम्नलिखित में से अलग शब्द चुनिए: "+", ".join(opts),opts,idx,f"{odd} {why} है जबकि शेष तीन एक ही समूह के हैं।"))
+    return out
+
+def generate_verbal(rng,n):
+    out=[]; names=["अमन","सीमा","रवि","नेहा","कविता","मोहन","रीना","विकास","पूजा","करण"]
+    for _ in range(n):
+        x,y=rng.sample(names,2); a=rng.randint(2,20); b=a+rng.randint(1,10)
+        correct=f"{y}, {x} से बड़ा/बड़ी है"; wrong=[f"{x}, {y} से बड़ा/बड़ी है","दोनों की आयु समान है","दी गई जानकारी से निष्कर्ष नहीं निकलता"]
+        opts,idx=shuffled(correct,wrong,rng)
+        out.append(item("Verbal Reasoning",f"{x} की आयु {a} वर्ष और {y} की आयु {b} वर्ष है। सही निष्कर्ष चुनिए।",opts,idx,f"{b} वर्ष, {a} वर्ष से अधिक हैं। इसलिए {y}, {x} से बड़ा/बड़ी है।"))
+    return out
+
+def generate_logical(rng,n):
+    out=[]
+    for _ in range(n):
+        a=rng.randint(2,5000); d=rng.randint(2,100); seq=[a+i*d for i in range(4)]; ans=a+4*d
+        opts,idx=shuffled(ans,[ans+d,ans-d,ans+2*d],rng)
+        out.append(item("Logical Reasoning","अगला पद ज्ञात करें: "+", ".join(map(str,seq))+", ?",opts,idx,f"हर चरण में {d} की वृद्धि है। अगला पद {seq[-1]} + {d} = {ans} है।"))
+    return out
+
+def generate_puzzles(rng,n):
+    out=[]
+    for _ in range(n):
+        a=rng.randint(5,5000); b=rng.randint(2,50); c=rng.randint(2,30); total=a+b*c
+        opts,idx=shuffled(a,[a+1,a-1,a+3],rng)
+        out.append(item("Puzzles",f"एक संख्या में {b} का {c} गुना जोड़ने पर {total} मिलता है। मूल संख्या क्या थी?",opts,idx,f"मूल संख्या = {total} - ({b} × {c}) = {total} - {b*c} = {a}।"))
+    return out
+
+def generate_nonverbal(rng,n):
+    symbols=["○","△","□","◇","☆","⬟"]; out=[]
+    for _ in range(n):
+        sym=rng.choice(symbols); step=rng.randint(1,5); start=rng.randint(1,1000); seq=[start+i*step for i in range(4)]; ans=start+4*step
+        opts,idx=shuffled(f"{sym} {ans}",[f"{sym} {ans+step}",f"{sym} {ans-step}",f"{sym} {ans+2*step}"],rng)
+        out.append(item("Non-Verbal Reasoning",f"आकृति-श्रृंखला: {sym} {seq[0]}, {sym} {seq[1]}, {sym} {seq[2]}, {sym} {seq[3]}। अगला पद?",opts,idx,f"आकृति {sym} समान है और संख्या हर बार {step} बढ़ती है। अगली संख्या {ans} होगी।"))
+    return out
+
+def generate_blood_relations(rng,n):
+    out=[]; names=["अजय","विजय","संजय","रोहित","मोहन","सोहन","अमित","सुमित","राहुल","करण","नीरज","दीपक"]
+    for _ in range(n):
+        child,parent,grand=rng.sample(names,3); gender=rng.choice(["पुत्र","पुत्री"]); relation=rng.choice(["पिता","माता"])
+        correct="दादा" if relation=="पिता" else "नाना"; wrong=["चाचा","भाई","मामा"]
+        opts,idx=shuffled(correct,wrong,rng)
+        out.append(item("Blood Relations",f"{child}, {parent} का {gender} है। {parent}, {grand} के {relation} हैं। {grand}, {child} के क्या लगते हैं?",opts,idx,f"{parent}, {child} के {relation} हैं और {grand}, {parent} के {relation} हैं। अतः {grand}, {child} के {correct} लगते हैं।"))
+    return out
+
+
 GENERATORS = {
     "Number Series": generate_number_series,
     "Missing Numbers": generate_missing_numbers,
     "Mathematical Reasoning": generate_math,
     "Direction Test": generate_direction,
-    "Coding-Decoding": generate_coding,\n    "Analogy": generate_analogy,\n    "Classification": generate_classification,\n    "Verbal Reasoning": generate_verbal,\n    "Logical Reasoning": generate_logical,\n    "Puzzles": generate_puzzles,\n    "Non-Verbal Reasoning": generate_nonverbal,\n    "Blood Relations": generate_blood_relations,
+    "Coding-Decoding": generate_coding,
+    "Analogy": generate_analogy,
+    "Classification": generate_classification,
+    "Verbal Reasoning": generate_verbal,
+    "Logical Reasoning": generate_logical,
+    "Puzzles": generate_puzzles,
+    "Non-Verbal Reasoning": generate_nonverbal,
+    "Blood Relations": generate_blood_relations,
 }
 
 def main():
