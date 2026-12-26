@@ -54,6 +54,16 @@ jobs:
           PY
       - name: Build release APK
         run: cd android && ./gradlew assembleRelease
+      - name: Publish APK on website
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk www/app-release.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add www/app-release.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish latest Android APK on website"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: reasoning-master-hindi-release-apk
